@@ -50,6 +50,7 @@ import * as ThreadSearch from "../orchestration-v2/ThreadSearch.ts";
 import * as PeerLinkRequests from "../peer/PeerLinkRequests.ts";
 import * as ThreadImportService from "../orchestration-v2/ThreadImportService.ts";
 import * as PeerLinks from "../peer/PeerLinks.ts";
+import * as SessionStats from "../sessionStats/SessionStatsService.ts";
 
 // A linked environment's session drives this one's real orchestrator through
 // its real T3 tools. What the link starts carries its origin, and the link
@@ -189,7 +190,12 @@ const layerTools = Layer.mergeAll(
   ),
   Layer.provide(Layer.mock(PeerLinks.PeerLinks)({})),
   Layer.provide(Layer.mock(ThreadSearch.ThreadSearch)({})),
-  Layer.provide(Layer.mock(RemoteDelegation.RemoteDelegation)({})),
+  Layer.provide(
+    Layer.mergeAll(
+      Layer.mock(RemoteDelegation.RemoteDelegation)({}),
+      Layer.mock(SessionStats.SessionStatsService)({}),
+    ),
+  ),
   Layer.provide(
     Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({ namedProjectsRoot: "/p" }),
   ),

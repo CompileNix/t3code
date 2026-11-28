@@ -67,6 +67,7 @@ import {
   type ServedPeer,
 } from "./PeerLinks.testkit.ts";
 import * as RemoteDelegation from "./RemoteDelegation.ts";
+import * as SessionStats from "../sessionStats/SessionStatsService.ts";
 
 // The laptop's agent asks the user to link the box. The laptop is its real
 // orchestrator and toolkit; the box is its real descriptor and MCP OAuth on a
@@ -169,7 +170,11 @@ const makeLaptopWith = (
       Layer.provideMerge(PeerLinkRequests.layer),
       Layer.provide(Layer.mock(PeerForwarding.PeerForwarding)({})),
       Layer.provide(
-        Layer.merge(Layer.mock(RemoteDelegation.RemoteDelegation)({}), HandoffTestkit.layerUnused),
+        Layer.mergeAll(
+          Layer.mock(RemoteDelegation.RemoteDelegation)({}),
+          Layer.mock(SessionStats.SessionStatsService)({}),
+          HandoffTestkit.layerUnused,
+        ),
       ),
       Layer.provide(Layer.succeedContext(answering)),
       Layer.provide(NodeCrypto.layer),

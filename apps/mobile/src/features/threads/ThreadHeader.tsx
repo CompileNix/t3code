@@ -1,8 +1,13 @@
 import { useGT, useMessages } from "gt-react-native";
 import { useAtomValue } from "@effect/atom-react";
-import { AuthOrchestrationOperateScope, EnvironmentId } from "@t3tools/contracts";
+import {
+  AuthOrchestrationOperateScope,
+  type EnvironmentId,
+  type ThreadId,
+} from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
+import { useState } from "react";
 
 import * as Dialog from "../../components/ui/Dialog";
 import { serverEnvironment } from "../../state/server";
@@ -17,6 +22,7 @@ import {
   useWorkspacePaneState,
 } from "../layout/AdaptiveWorkspaceLayout";
 import type { ThreadInspectorMode } from "./thread-inspector-navigation";
+import { ThreadSessionStatsSheet } from "./ThreadSessionStatsSheet";
 import { useWorkspaceBackNavigation } from "../layout/workspace/useAndroidWorkspaceNavigation";
 import {
   threadTerminalMenu,
@@ -34,9 +40,11 @@ export function ThreadHeader(props: {
   readonly cwd: string | null;
   readonly inspectorMode: ThreadInspectorMode | null;
   readonly onOpenFilesInspector: () => void;
+  readonly thread?: { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
 }) {
   const gt = useGT();
   const m = useMessages();
+  const [sessionStatsOpen, setSessionStatsOpen] = useState(false);
   const goBack = useWorkspaceBackNavigation();
   const { toggleAuxiliaryPane, startNewTask } = useAdaptiveWorkspaceLayout();
   const { panes } = useWorkspacePaneState();
@@ -79,26 +87,54 @@ export function ThreadHeader(props: {
       },
     });
   }
-  const menus = [gitMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu !== null);
+  const moreMenu: AppBarMenu | null =
+    props.thread === undefined
+      ? null
+      : {
+          title: gt({ context: "menu of more thread actions" })`More`,
+          icon: "ellipsis.circle",
+          separateBackground: false,
+          items: [
+            {
+              id: "session-stats",
+              title: gt`Session stats`,
+              icon: "chart.bar.xaxis",
+              subtitle: gt`Tokens, time and tool calls`,
+              onPress: () => setSessionStatsOpen(true),
+            },
+          ],
+        };
+  const menus = [gitMenu, terminalMenu, moreMenu].filter(
+    (menu): menu is AppBarMenu => menu !== null,
+  );
 
   return (
-    <AppBar
-      title={props.title}
-      subtitle={props.subtitle}
-      onBackToList={goBack}
-      onCompose={props.draft ? undefined : startNewTask}
-      backInSplitView={
-        props.onReturnToThread
-          ? {
-              accessibilityLabel: gt`Return to chat`,
-              icon: "chevron.left",
-              onPress: props.onReturnToThread,
-            }
-          : undefined
-      }
-      actions={actions}
-      menus={menus}
-      hideBottomBorder
-    />
+    <>
+      <AppBar
+        title={props.title}
+        subtitle={props.subtitle}
+        onBackToList={goBack}
+        onCompose={props.draft ? undefined : startNewTask}
+        backInSplitView={
+          props.onReturnToThread
+            ? {
+                accessibilityLabel: gt`Return to chat`,
+                icon: "chevron.left",
+                onPress: props.onReturnToThread,
+              }
+            : undefined
+        }
+        actions={actions}
+        menus={menus}
+        hideBottomBorder
+      />
+      {sessionStatsOpen && props.thread !== undefined ? (
+        <ThreadSessionStatsSheet
+          environmentId={props.thread.environmentId}
+          threadId={props.thread.threadId}
+          onClose={() => setSessionStatsOpen(false)}
+        />
+      ) : null}
+    </>
   );
 }
