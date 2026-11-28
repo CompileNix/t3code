@@ -423,15 +423,26 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const groupView = use(WorkGroupViewCtx);
   const expandedEntries =
     groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
-  const [expanded, setExpanded] = useState(() => expandedEntries.has(workEntry.id));
+  const collapsedEntries =
+    groupView?.state.collapsedEntries ?? ctx.workGroupViewState.collapsedEntries;
+  // The reader's own choice; null leaves the entry to auto-expansion.
+  const [chosenExpanded, setChosenExpanded] = useState<boolean | null>(() =>
+    expandedEntries.has(workEntry.id) ? true : collapsedEntries.has(workEntry.id) ? false : null,
+  );
   const syncLayout = useSyncLayout();
+  const expanded = chosenExpanded ?? groupView?.autoExpandedEntryIds.has(workEntry.id) ?? false;
   const toggleExpanded = () => {
     const next = !expanded;
     if (groupView) groupView.onToggleEntry();
     else if (groupAnchorKey !== undefined) ctx.onToggleWorkEntry(groupAnchorKey);
-    if (next) expandedEntries.add(workEntry.id);
-    else expandedEntries.delete(workEntry.id);
-    setExpanded(next);
+    if (next) {
+      expandedEntries.add(workEntry.id);
+      collapsedEntries.delete(workEntry.id);
+    } else {
+      expandedEntries.delete(workEntry.id);
+      collapsedEntries.add(workEntry.id);
+    }
+    setChosenExpanded(next);
     syncLayout();
   };
   const isReasoning = workEntry.itemType === "reasoning";
