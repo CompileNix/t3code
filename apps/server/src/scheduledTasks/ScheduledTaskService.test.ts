@@ -134,6 +134,10 @@ it.effect("keeps confirmed missed runs until an accepted dispatch or a schedule 
       yield* sql`UPDATE scheduled_tasks SET next_run_at = ${laterDue} WHERE task_id = ${id}`;
       yield* runDue;
       assert.deepEqual(yield* warnings(), [{ id, title: "Updated", missedRunAt: laterDue }]);
+      const afterRebuild = yield* ScheduledTaskService.ScheduledTaskService.use((rebuilt) =>
+        rebuilt.list(),
+      ).pipe(Effect.provide(Layer.fresh(layer)));
+      assert.equal(afterRebuild.tasks.find((task) => task.id === id)?.missedRunAt, laterDue);
       yield* service.upsert({ ...input, schedule: { type: "fixed_time", timeOfDay: "13:00" } });
       assert.deepEqual(yield* warnings(), []);
     }).pipe(Effect.provide(layer));

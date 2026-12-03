@@ -491,10 +491,27 @@ export const listDueTasks = Effect.fn("ScheduledTaskService.listDueTasks")(funct
   return tasks;
 });
 
+// This fork branch owns the column outside the numbered ledger: a fork migration ID
+// would collide with upstream, and the migrator skips IDs up to the highest recorded one.
+const ensureScheduledTaskSchema = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql.withTransaction(
+    Effect.gen(function* () {
+      const columns = yield* sql`
+        SELECT name FROM pragma_table_info('scheduled_tasks') WHERE name = 'missed_run_at'
+      `;
+      if (columns.length === 0) {
+        yield* sql`ALTER TABLE scheduled_tasks ADD COLUMN missed_run_at TEXT`;
+      }
+    }),
+  );
+});
+
 export const layer = Layer.effect(
   ScheduledTaskService,
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
+    yield* ensureScheduledTaskSchema;
     const random = yield* SecureRandom.SecureRandom;
     const digest = yield* Digest.Digest;
     const mac = yield* Mac.Mac;
