@@ -12,7 +12,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { AuthOrchestrationReadScope } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
-import { T, useGT } from "gt-react";
+import { T, useGT, plural, part } from "gt-react";
 import { TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -83,10 +83,10 @@ function MissedRunsPopover({
         >
           <TriangleAlertIcon />
           <span className="truncate">
-            {gt(
-              "{count, plural, one {{count} missed scheduled task} other {{count} missed scheduled tasks}}",
-              { count: runs.length },
-            )}
+            {gt`${plural({ count: runs.length }, {
+              one: part`${{ count: runs.length }} missed scheduled task`,
+              other: part`${{ count: runs.length }} missed scheduled tasks`,
+            })}`}
           </span>
         </PopoverTrigger>
       </div>
