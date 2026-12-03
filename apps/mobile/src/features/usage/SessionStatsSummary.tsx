@@ -124,7 +124,7 @@ export function SessionStatsSummary(props: {
             </Text>
           </View>
           {tools.map((row) => (
-            <View key={row.label} className="flex-row justify-between gap-3">
+            <View key={row.key} className="flex-row justify-between gap-3">
               <Text className="text-sm text-foreground-muted">{m(row.label)}</Text>
               <Text className="text-sm tabular-nums text-foreground">{formatCount(row.value)}</Text>
             </View>

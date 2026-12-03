@@ -152,7 +152,7 @@ function SessionStatsBody(props: {
           </div>
           <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5">
             {tools.map((row) => (
-              <div key={row.label} className="contents">
+              <div key={row.key} className="contents">
                 <dt className="text-muted-foreground">{m(row.label)}</dt>
                 <dd className="text-right tabular-nums text-foreground">
                   {formatCount(row.value)}

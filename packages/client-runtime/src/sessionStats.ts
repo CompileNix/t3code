@@ -11,40 +11,42 @@ import {
   type UsageSummaryInput,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
-import { mFallback, msg } from "gt-i18n";
-import type { MFunctionType } from "gt-i18n/types";
+import { mFallback, msg, part, plural } from "gt-i18n";
+import type { M, Msg } from "gt-i18n";
 
 import { providerDriverDisplayName } from "./state/providerInstanceDisplay.ts";
 
 export interface SessionStatsRow {
+  /** The row's category; stable, so it serves as the list key. */
+  readonly key: string;
   /** A `msg()`; resolve it with `m` where it renders. */
-  readonly label: string;
+  readonly label: string | Msg;
   readonly value: number;
 }
 
-const TIME_LABELS: ReadonlyArray<readonly [keyof SessionStatsAgentTime, string]> = [
-  ["reasoningMs", msg("Reasoning", { $context: "agent time spent reasoning" })],
-  ["outputMs", msg("Output", { $context: "agent time spent writing output" })],
-  ["toolMs", msg("Tool calls", { $context: "agent time spent in tool calls" })],
-  ["otherMs", msg("Model/other", { $context: "agent time not otherwise classified" })],
+const TIME_LABELS: ReadonlyArray<readonly [keyof SessionStatsAgentTime, string | Msg]> = [
+  ["reasoningMs", msg({ context: "agent time spent reasoning" })`Reasoning`],
+  ["outputMs", msg({ context: "agent time spent writing output" })`Output`],
+  ["toolMs", msg({ context: "agent time spent in tool calls" })`Tool calls`],
+  ["otherMs", msg({ context: "agent time not otherwise classified" })`Model/other`],
 ];
 
-const TOOL_LABELS: ReadonlyArray<readonly [SessionStatsToolCategory, string]> = [
-  ["command", msg("Command", { $context: "tool call category: shell command" })],
-  ["fileChange", msg("File change", { $context: "tool call category" })],
-  ["search", msg("Search", { $context: "tool call category" })],
-  ["web", msg("Web", { $context: "tool call category: web fetch or search" })],
-  ["mcp", msg("MCP/other", { $context: "tool call category" })],
-  ["subagent", msg("Subagent", { $context: "tool call category" })],
+const TOOL_LABELS: ReadonlyArray<readonly [SessionStatsToolCategory, string | Msg]> = [
+  ["command", msg({ context: "tool call category: shell command" })`Command`],
+  ["fileChange", msg({ context: "tool call category" })`File change`],
+  ["search", msg({ context: "tool call category" })`Search`],
+  ["web", msg({ context: "tool call category: web fetch or search" })`Web`],
+  ["mcp", msg({ context: "tool call category" })`MCP/other`],
+  ["subagent", msg({ context: "tool call category" })`Subagent`],
 ];
 
 export function sessionStatsTimeRows(totals: SessionStatsTotals): ReadonlyArray<SessionStatsRow> {
-  return TIME_LABELS.map(([key, label]) => ({ label, value: totals.agentTime[key] }));
+  return TIME_LABELS.map(([key, label]) => ({ key, label, value: totals.agentTime[key] }));
 }
 
 /** Busiest first; categories never called are left out. */
 export function sessionStatsToolRows(totals: SessionStatsTotals): ReadonlyArray<SessionStatsRow> {
-  return TOOL_LABELS.map(([key, label]) => ({ label, value: totals.toolCalls[key] }))
+  return TOOL_LABELS.map(([key, label]) => ({ key, label, value: totals.toolCalls[key] }))
     .filter((row) => row.value > 0)
     .sort((a, b) => b.value - a.value);
 }
@@ -57,11 +59,11 @@ export function sessionStatsAgentTimeMs(totals: SessionStatsTotals): number {
   return Object.values(totals.agentTime).reduce((sum, ms) => sum + ms, 0);
 }
 
-export function sessionStatsWallTimeHint(resolve: MFunctionType = mFallback): string {
+export function sessionStatsWallTimeHint(resolve: M = mFallback): string {
   return resolve(msg("Excludes time spent waiting for you."));
 }
 
-export function sessionStatsAgentTimeHint(resolve: MFunctionType = mFallback): string {
+export function sessionStatsAgentTimeHint(resolve: M = mFallback): string {
   return resolve(
     msg(
       "Excludes time spent waiting for you. Agent time adds up every agent, so it can exceed wall time.",
@@ -72,31 +74,28 @@ export function sessionStatsAgentTimeHint(resolve: MFunctionType = mFallback): s
 /** Why the numbers may be short of everything the session did, in display order. */
 export function sessionStatsNotes(
   totals: SessionStatsTotals,
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): ReadonlyArray<string> {
   const notes: Array<string> = [];
   const { turns, unreportedProviders, remoteDelegations } = totals;
   if (turns.total > 0 && turns.reported < turns.total) {
     notes.push(
       resolve(
-        msg("Partial: {reported} of {total} turns reported tokens.", {
-          reported: turns.reported,
-          total: turns.total,
-        }),
+        msg`Partial: ${{ reported: turns.reported }} of ${{ total: turns.total }} turns reported tokens.`,
       ),
     );
   }
   if (unreportedProviders.length > 0) {
     const providers = unreportedProviders.map(providerDriverDisplayName).join(", ");
-    notes.push(resolve(msg("Tokens not reported by {providers}.", { providers })));
+    notes.push(resolve(msg`Tokens not reported by ${{ providers }}.`));
   }
   if (remoteDelegations > 0) {
     notes.push(
       resolve(
-        msg(
-          "{count, plural, =1 {1 delegated task on another environment is not included.} other {{count} delegated tasks on other environments are not included.}}",
-          { count: remoteDelegations },
-        ),
+        msg`${plural({ count: remoteDelegations }, {
+          "=1": part`1 delegated task on another environment is not included.`,
+          other: part`${{ count: remoteDelegations }} delegated tasks on other environments are not included.`,
+        })}`,
       ),
     );
   }
@@ -142,14 +141,14 @@ export function sessionStatsRange(window: UsageSummaryInput): {
 
 export function sessionStatsMissingEnvironmentsNote(
   count: number,
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): string | null {
   if (count === 0) return null;
   return resolve(
-    msg(
-      "{count, plural, =1 {1 environment is not included: it is offline or its server predates session stats.} other {{count} environments are not included: they are offline or their servers predate session stats.}}",
-      { count },
-    ),
+    msg`${plural({ count }, {
+      "=1": part`1 environment is not included: it is offline or its server predates session stats.`,
+      other: part`${{ count }} environments are not included: they are offline or their servers predate session stats.`,
+    })}`,
   );
 }
 
