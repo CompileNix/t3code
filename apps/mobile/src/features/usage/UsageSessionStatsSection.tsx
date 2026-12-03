@@ -98,8 +98,8 @@ function ProjectRow(props: { readonly project: SessionStatsProjectRollup }) {
       </View>
       <Text className="text-xs tabular-nums text-foreground-muted">
         {gt`${plural({ count: project.threadCount }, {
-          one: part`${{ count }} thread · ${{ wall: formatDuration(project.totals.wallMs) }} wall · ${{ agent: formatDuration(sessionStatsAgentTimeMs(project.totals)) }} agent · ${{ tools: formatCount(sessionStatsToolCallCount(project.totals)) }} tool calls`,
-          other: part`${{ count }} threads · ${{ wall: formatDuration(project.totals.wallMs) }} wall · ${{ agent: formatDuration(sessionStatsAgentTimeMs(project.totals)) }} agent · ${{ tools: formatCount(sessionStatsToolCallCount(project.totals)) }} tool calls`,
+          one: part`${{ count: project.threadCount }} thread · ${{ wall: formatDuration(project.totals.wallMs) }} wall · ${{ agent: formatDuration(sessionStatsAgentTimeMs(project.totals)) }} agent · ${{ tools: formatCount(sessionStatsToolCallCount(project.totals)) }} tool calls`,
+          other: part`${{ count: project.threadCount }} threads · ${{ wall: formatDuration(project.totals.wallMs) }} wall · ${{ agent: formatDuration(sessionStatsAgentTimeMs(project.totals)) }} agent · ${{ tools: formatCount(sessionStatsToolCallCount(project.totals)) }} tool calls`,
         })}`}
       </Text>
     </View>

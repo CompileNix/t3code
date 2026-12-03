@@ -2,7 +2,7 @@ import { useGT, useMessages } from "gt-react-native";
 import { useAtomValue } from "@effect/atom-react";
 import {
   AuthOrchestrationOperateScope,
-  type EnvironmentId,
+  EnvironmentId,
   type ThreadId,
 } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
