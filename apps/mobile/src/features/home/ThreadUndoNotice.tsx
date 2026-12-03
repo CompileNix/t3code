@@ -19,6 +19,7 @@ import {
 import { StoreUpdateToast } from "../app-store/StoreUpdateToast";
 import { FabTopContext } from "./FabScrollContext";
 import { HostPressurePill, type OpenThread } from "./HostPressurePill";
+import { MissedScheduledTasksPill } from "./MissedScheduledTasksPill";
 import {
   dismissThreadUndoNotice,
   readThreadUndoNotice,
@@ -66,6 +67,8 @@ export function ThreadUndoNotice(props: {
   const [instance, setInstance] = useState({ notice, key: 0 });
   // Kept while the undo notice stands in for the pill; cleared once the slot is empty.
   const pillHeight = useRef<number | null>(null);
+  // The missed scheduled tasks pill stacks above the pressure pill; 0 while it shows nothing.
+  const missedPillHeight = useRef(0);
   if (instance.notice !== notice) setInstance({ notice, key: instance.key + 1 });
   if (!props.visible) return null;
   const hasSelectionBar = props.selectionBar !== undefined && props.selectionBar !== null;
@@ -99,8 +102,13 @@ export function ThreadUndoNotice(props: {
         ? Math.max(insets.bottom + 12, workspace?.bottomClearance ?? 0)
         : Math.max(insets.bottom, fabTop ?? 0) + 12;
   const reportClearance = (measuredHeight?: number) => {
-    const height = measuredHeight ?? pillHeight.current;
-    props.onClearanceChange(height === null ? 0 : bottom + height + 8);
+    // The selection bar replaces both pills, so its own height is the whole clearance.
+    if (measuredHeight !== undefined) return props.onClearanceChange(bottom + measuredHeight + 8);
+    const missed = missedPillHeight.current;
+    const pill = pillHeight.current;
+    if (pill === null && missed === 0) return props.onClearanceChange(0);
+    const stacked = (pill ?? 0) + (missed > 0 && pill !== null ? missed + 8 : missed);
+    props.onClearanceChange(bottom + stacked + 8);
   };
   const reportPillHeight = (height: number) => {
     pillHeight.current = height;
@@ -160,11 +168,22 @@ export function ThreadUndoNotice(props: {
       {hasSelectionBar ? (
         props.selectionBar
       ) : notice === null ? (
-        <HostPressurePill
-          onOpenThread={props.onOpenThread}
-          onCollapsedHeightChange={reportPillHeight}
-          fallback={<StoreUpdateToast onCollapsedHeightChange={reportPillHeight} />}
-        />
+        <View className="gap-2" pointerEvents="box-none">
+          <View
+            pointerEvents="box-none"
+            onLayout={(event) => {
+              missedPillHeight.current = event.nativeEvent.layout.height;
+              reportClearance();
+            }}
+          >
+            <MissedScheduledTasksPill />
+          </View>
+          <HostPressurePill
+            onOpenThread={props.onOpenThread}
+            onCollapsedHeightChange={reportPillHeight}
+            fallback={<StoreUpdateToast onCollapsedHeightChange={reportPillHeight} />}
+          />
+        </View>
       ) : (
         <Toast
           message={undoMessage}

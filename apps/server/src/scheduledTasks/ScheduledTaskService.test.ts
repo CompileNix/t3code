@@ -24,6 +24,7 @@ import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import * as Option from "effect/Option";
+import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -122,6 +123,94 @@ const insertRow = (
     last_run_error: null,
     run_count: 0,
   })}`;
+
+it.effect("keeps confirmed missed runs until an accepted dispatch or a schedule edit", () =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const tick = yield* Deferred.make<Effect.Effect<void>>();
+    const acceptRun = yield* Ref.make(false);
+    const threadId = ThreadId.make("thread:missed-task");
+    const layer = makeScheduledTaskServiceLayer({
+      sql,
+      decorateLaunch: (real) => ({
+        ...real,
+        launch: (_input, onRunAccepted) =>
+          Ref.get(acceptRun).pipe(
+            Effect.flatMap((accepted) =>
+              accepted
+                ? (onRunAccepted?.(threadId) ?? Effect.void).pipe(
+                    Effect.andThen(Effect.die("reply projection failed after acceptance")),
+                  )
+                : Effect.die("test dispatch failed before acceptance"),
+            ),
+          ),
+      }),
+      scheduler: {
+        register: <E, R>(_name: string, run: Effect.Effect<void, E, R>) =>
+          Effect.context<R>().pipe(
+            Effect.flatMap((context) =>
+              Deferred.succeed(tick, run.pipe(Effect.provideContext(context), Effect.orDie)),
+            ),
+            Effect.asVoid,
+          ),
+      },
+    });
+
+    yield* Effect.gen(function* () {
+      const service = yield* ScheduledTaskService.ScheduledTaskService;
+      const now = "2026-09-09T12:00:00.000Z";
+      const due = "2026-09-09T11:30:00.000Z";
+      const id = ScheduledTaskId.make("task:missed");
+      const input = {
+        id,
+        title: "Triage",
+        prompt: "Triage new issues",
+        enabled: true,
+        schedule: { type: "fixed_time", timeOfDay: "11:30" },
+        projectId: ProjectId.make("project:test"),
+        workspaceStrategy: { type: "root" },
+        modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4" },
+        runtimeMode: "full-access",
+        interactionMode: "default",
+      } as const;
+      yield* TestClock.setTime(Date.parse(now));
+      yield* service.upsert(input);
+      yield* sql`UPDATE scheduled_tasks SET next_run_at = ${due}, last_run_status = 'failed',
+        last_run_error = 'Missed a scheduled run because the server was not running at that time.'
+        WHERE task_id = ${id}`;
+      const snapshots = yield* service
+        .subscribeMissedRuns()
+        .pipe(Stream.toQueue({ capacity: "unbounded" }));
+      const warnings = () => Queue.take(snapshots);
+      assert.deepEqual(yield* warnings(), []);
+      const runDue = yield* Deferred.await(tick);
+      yield* runDue;
+      assert.deepEqual(yield* warnings(), [{ id, title: input.title, missedRunAt: due }]);
+      assert.equal((yield* service.runNow({ id })).task.missedRunAt, due);
+      assert.equal((yield* service.upsert({ ...input, title: "Updated" })).task.missedRunAt, due);
+      assert.deepEqual(yield* warnings(), [{ id, title: "Updated", missedRunAt: due }]);
+      yield* service.setEnabled({ id, enabled: false });
+      assert.deepEqual(yield* warnings(), []);
+      yield* service.setEnabled({ id, enabled: true });
+      assert.deepEqual(yield* warnings(), [{ id, title: "Updated", missedRunAt: due }]);
+
+      yield* Ref.set(acceptRun, true);
+      const accepted = yield* service.runNow({ id });
+      assert.isUndefined(accepted.task.missedRunAt);
+      assert.equal(accepted.task.lastRunStatus, "succeeded");
+      assert.equal(accepted.threadId, threadId);
+      assert.deepEqual(yield* warnings(), []);
+
+      const laterDue = "2026-09-10T11:30:00.000Z";
+      yield* TestClock.setTime(Date.parse("2026-09-10T12:00:00.000Z"));
+      yield* sql`UPDATE scheduled_tasks SET next_run_at = ${laterDue} WHERE task_id = ${id}`;
+      yield* runDue;
+      assert.deepEqual(yield* warnings(), [{ id, title: "Updated", missedRunAt: laterDue }]);
+      yield* service.upsert({ ...input, schedule: { type: "fixed_time", timeOfDay: "13:00" } });
+      assert.deepEqual(yield* warnings(), []);
+    }).pipe(Effect.provide(layer));
+  }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
+);
 
 it.effect("loads only due tasks and skips corrupt due rows without decoding settled tasks", () =>
   Effect.gen(function* () {

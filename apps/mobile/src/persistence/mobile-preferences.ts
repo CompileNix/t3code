@@ -19,6 +19,7 @@ import {
   PullRequestSavedView,
 } from "@t3tools/client-runtime/pull-request-list";
 import { ReviewPromptHistory } from "@t3tools/client-runtime/app-store";
+import { MissedRunDismissals } from "@t3tools/client-runtime/scheduled-task-missed-runs";
 import {
   HostPressureDismissal,
   type HostPressureDismissals,
@@ -37,6 +38,7 @@ import { MobileStorageDecodeError, MobileStorageEncodeError } from "./mobile-sto
 const PREFERENCES_KEY = "t3code.preferences";
 const PREFERENCES_FALLBACK_KEY = "t3code.preferences.fallback";
 const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
+const isMissedRunDismissals = Schema.is(MissedRunDismissals);
 
 export { PullRequestListControls, PullRequestSavedView };
 const isThreadSwipePreferences = Schema.is(ThreadSwipePreferences);
@@ -170,6 +172,8 @@ export interface Preferences {
   readonly dismissedStoreUpdate?: string;
   readonly openedWrapped2026?: boolean;
   readonly reviewPrompt?: ReviewPromptHistory;
+  readonly missedScheduledTaskWarnings?: boolean;
+  readonly missedRunDismissals?: MissedRunDismissals;
   /** Hardware-keyboard Return behavior in the composer. */
   readonly composerEnterBehavior?: ComposerEnterBehavior;
   readonly followUpBehavior?: FollowUpBehavior;
@@ -299,6 +303,8 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     dismissedStoreUpdate?: string;
     openedWrapped2026?: boolean;
     reviewPrompt?: ReviewPromptHistory;
+    missedScheduledTaskWarnings?: boolean;
+    missedRunDismissals?: MissedRunDismissals;
     composerEnterBehavior?: ComposerEnterBehavior;
     followUpBehavior?: FollowUpBehavior;
     reviewDefaultSection?: ReviewDefaultSection;
@@ -464,6 +470,12 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (isReviewPromptHistory(parsed.reviewPrompt)) {
     preferences.reviewPrompt = parsed.reviewPrompt;
+  }
+  if (typeof parsed.missedScheduledTaskWarnings === "boolean") {
+    preferences.missedScheduledTaskWarnings = parsed.missedScheduledTaskWarnings;
+  }
+  if (isMissedRunDismissals(parsed.missedRunDismissals)) {
+    preferences.missedRunDismissals = parsed.missedRunDismissals;
   }
   if (parsed.composerEnterBehavior === "send" || parsed.composerEnterBehavior === "newline") {
     preferences.composerEnterBehavior = parsed.composerEnterBehavior;

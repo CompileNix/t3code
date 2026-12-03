@@ -308,6 +308,7 @@ export const ScheduledTask = Schema.Struct({
   lastRunQueued: Schema.optional(Schema.Boolean),
   /** The last run was sent and its turn has not ended, so its status is not final yet. */
   lastRunInProgress: Schema.optional(Schema.Boolean),
+  missedRunAt: Schema.optionalKey(IsoDateTime),
   runCount: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   /** Shell command run before each scheduled run; the run starts only if it exits 0. */
   gateScript: Schema.optional(TrimmedNonEmptyString),
@@ -338,6 +339,15 @@ export const ScheduledTaskListResult = Schema.Struct({
   timeZone: Schema.optional(TrimmedNonEmptyString),
 });
 export type ScheduledTaskListResult = typeof ScheduledTaskListResult.Type;
+
+export const ScheduledTaskMissedRuns = Schema.Array(
+  Schema.Struct({
+    id: ScheduledTaskId,
+    title: TrimmedNonEmptyString,
+    missedRunAt: IsoDateTime,
+  }),
+);
+export type ScheduledTaskMissedRuns = typeof ScheduledTaskMissedRuns.Type;
 
 export const ScheduledTaskUpsertInput = Schema.Struct({
   id: Schema.optional(ScheduledTaskId),

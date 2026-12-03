@@ -294,6 +294,8 @@ export class ThreadLaunchService extends Context.Service<
   {
     readonly launch: (
       input: ThreadLaunchInput,
+      /** Runs once the initial message has a durable run, before reading the launch reply. */
+      onRunAccepted?: (threadId: ThreadId) => Effect.Effect<void>,
     ) => Effect.Effect<
       ThreadLaunchResult,
       ThreadLaunchError | ThreadManagement.ThreadManagementProviderInstanceDisabledError
@@ -1611,7 +1613,7 @@ const make = Effect.gen(function* () {
   });
 
   const launch: ThreadLaunchService["Service"]["launch"] = Effect.fn("ThreadLaunchService.launch")(
-    function* (request) {
+    function* (request, onRunAccepted) {
       // Scratch has no Git repository. Normalize before folder allocation so
       // durable preparation and retries use the thread's own Scratch folder.
       const input: ThreadLaunchInput =
@@ -1780,6 +1782,7 @@ const make = Effect.gen(function* () {
       const claimIncludesMessage = claimed.storedEvents.some(
         (stored) => stored.event.type === "run.created",
       );
+      if (claimIncludesMessage && onRunAccepted !== undefined) yield* onRunAccepted(threadId);
       // Only a fresh claim carrying the message owns this attempt's attachment copies.
       const verificationError = mapError(
         input,
@@ -1842,6 +1845,7 @@ const make = Effect.gen(function* () {
             threadId,
           )("Initial message was accepted without a durable run.");
         }
+        if (!claimIncludesMessage && onRunAccepted !== undefined) yield* onRunAccepted(threadId);
       }
 
       // Fork preparation before the full projection read; it is only part of the reply.

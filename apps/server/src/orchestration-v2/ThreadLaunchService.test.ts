@@ -11,6 +11,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as Stream from "effect/Stream";
 
@@ -31,6 +32,7 @@ import {
 } from "../workspace/TaskFolders.testkit.ts";
 import { CodexProviderCapabilities } from "./Adapters/CodexAdapterSupport.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
+import * as Orchestrator from "./Orchestrator.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ThreadLaunch from "./ThreadLaunchService.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
@@ -57,6 +59,7 @@ interface LaunchFixtureOptions {
   readonly taskFolders?: Layer.Layer<TaskFolders.TaskFolders>;
   readonly generateBranchName?: TextGeneration.TextGeneration["Service"]["generateBranchName"];
   readonly serverSettings?: Parameters<typeof ServerSettings.layerTest>[0];
+  readonly getLaunchProjection?: ThreadManagement.ThreadManagementService["Service"]["getThreadProjection"];
 }
 
 const makeLaunchFixture = (options: LaunchFixtureOptions) => {
@@ -136,7 +139,20 @@ const makeLaunchFixture = (options: LaunchFixtureOptions) => {
       ),
     ),
   ).pipe(Layer.provideMerge(base));
-  const layerLaunch = Layer.fresh(ThreadLaunch.layer).pipe(Layer.provideMerge(overrides));
+  const { getLaunchProjection } = options;
+  const layerLaunchThreads = Layer.effect(
+    ThreadManagement.ThreadManagementService,
+    Effect.map(ThreadManagement.ThreadManagementService, (threads) =>
+      ThreadManagement.ThreadManagementService.of({
+        ...threads,
+        getThreadProjection: getLaunchProjection ?? threads.getThreadProjection,
+      }),
+    ),
+  ).pipe(Layer.provide(overrides));
+  const layerLaunch = Layer.fresh(ThreadLaunch.layer).pipe(
+    Layer.provide(layerLaunchThreads),
+    Layer.provideMerge(overrides),
+  );
   return {
     setupCalls,
     layer: Layer.merge(layerLaunch, EffectOutbox.layer.pipe(Layer.provide(overrides))),
@@ -234,6 +250,38 @@ const preparationSettled = (threadId: ThreadId) =>
     );
     return yield* threads.getThreadProjection(threadId);
   });
+
+it.live("reports durable run acceptance even when reading the launch reply fails", () =>
+  withGitRepo("launch-accepted-", ({ repo }) => {
+    const fixture = makeLaunchFixture({
+      workspaceRoot: repo,
+      getLaunchProjection: (threadId) =>
+        Effect.fail(
+          new Orchestrator.OrchestratorProjectionError({
+            threadId,
+            cause: new Error("test reply projection failure"),
+          }),
+        ),
+    });
+    return Effect.gen(function* () {
+      const launcher = yield* ThreadLaunch.ThreadLaunchService;
+      const threads = yield* ThreadManagement.ThreadManagementService;
+      const input = launchInput({
+        command: "command:reply-projection",
+        thread: "thread:reply-projection",
+        message: "Run accepted",
+      });
+      const accepted = yield* Ref.make<ThreadId[]>([]);
+      yield* launcher
+        .launch(input, (threadId) => Ref.update(accepted, (ids) => [...ids, threadId]))
+        .pipe(Effect.flip);
+      assert.deepEqual(yield* Ref.get(accepted), [input.threadId]);
+      const projection = yield* threads.getThreadProjection(ThreadId.make("thread:reply-projection"));
+      assert.equal(projection.runs.length, 1);
+      assert.equal(projection.messages[0]?.id, input.initialMessage?.messageId);
+    }).pipe(Effect.provide(fixture.layer));
+  }),
+);
 
 it.live("bounds concurrent first launches to one thread per command and replays idempotently", () =>
   withGitRepo("launch-concurrent-", ({ repo }) =>
