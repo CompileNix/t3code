@@ -2824,7 +2824,6 @@ describe("OrchestratorMcpService provider resolution", () => {
         }),
         Layer.mock(SecretRequests.SecretRequests)({}),
         Layer.mock(RemoteDelegation.RemoteDelegation)({}),
-        Layer.mock(SessionStats.SessionStatsService)({}),
         Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
       );
       const notARepository = (cwd: string) =>
@@ -2847,6 +2846,7 @@ describe("OrchestratorMcpService provider resolution", () => {
           }),
         ),
         Layer.provide(dependencies),
+        Layer.provide(Layer.mock(SessionStats.SessionStatsService)({})),
       );
       yield* Effect.gen(function* () {
         const service = yield* OrchestratorMcpService.OrchestratorMcpService;
@@ -2933,6 +2933,7 @@ describe("OrchestratorMcpService provider resolution", () => {
           }),
           Layer.mock(SecretRequests.SecretRequests)({}),
           Layer.mock(RemoteDelegation.RemoteDelegation)({}),
+          Layer.mock(SessionStats.SessionStatsService)({}),
           Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
         );
         const notARepository = (cwd: string) =>
@@ -5425,7 +5426,6 @@ describe("OrchestratorMcpService provider resolution", () => {
           Layer.mock(ProjectService.ProjectService)({ getById: () => Effect.succeedNone }),
           Layer.mock(SecretRequests.SecretRequests)({}),
           Layer.mock(RemoteDelegation.RemoteDelegation)({}),
-          Layer.mock(SessionStats.SessionStatsService)({}),
           Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
         );
         return Effect.gen(function* () {
@@ -5439,7 +5439,12 @@ describe("OrchestratorMcpService provider resolution", () => {
             })
             .pipe(Effect.exit);
           return { outcome, commands };
-        }).pipe(Effect.provide(layerOrchestratorService.pipe(Layer.provide(dependencies))));
+        }).pipe(Effect.provide(
+            layerOrchestratorService.pipe(
+              Layer.provide(dependencies),
+              Layer.provide(Layer.mock(SessionStats.SessionStatsService)({})),
+            ),
+          ));
       };
 
       const refused = yield* delegateFrom("approval-required", undefined);
@@ -5580,6 +5585,7 @@ describe("OrchestratorMcpService provider resolution", () => {
         Layer.mock(ProjectService.ProjectService)({ getById: () => Effect.succeedNone }),
         Layer.mock(SecretRequests.SecretRequests)({}),
         Layer.mock(RemoteDelegation.RemoteDelegation)({}),
+        Layer.mock(SessionStats.SessionStatsService)({}),
         Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
       );
       yield* Effect.gen(function* () {
