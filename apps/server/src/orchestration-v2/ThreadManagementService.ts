@@ -496,6 +496,8 @@ export interface ThreadManagementServiceShape {
   }) => Effect.Effect<ReadonlyArray<ActiveThreadListEntry>, ThreadManagementError>;
   readonly sendToThread: (
     input: ThreadManagementSendInput,
+    /** Runs for a durable new run before reading the reply projection. */
+    onRunAccepted?: (threadId: ThreadId) => Effect.Effect<void>,
   ) => Effect.Effect<ThreadManagementSendResult, ThreadManagementFailure>;
   /** Stores what the thread's running turn returns, once it fits the schema that turn declared. */
   readonly submitRunOutput: (input: {
@@ -896,7 +898,7 @@ const make = Effect.gen(function* () {
 
   const sendToThread: ThreadManagementServiceShape["sendToThread"] = Effect.fn(
     "ThreadManagementService.sendToThread",
-  )(function* (input) {
+  )(function* (input, onRunAccepted) {
     const target = yield* getProjectThreadRecords(input, ["runs", "providerTurns"]);
     if (target.thread.archivedAt !== null) {
       return yield* new ThreadManagementThreadArchivedError({
@@ -983,6 +985,12 @@ const make = Effect.gen(function* () {
       createdBy: input.createdBy,
       creationSource: input.creationSource,
     });
+    if (
+      onRunAccepted !== undefined &&
+      dispatched.storedEvents.some(({ event }) => event.type === "run.created")
+    ) {
+      yield* onRunAccepted(input.threadId);
+    }
     const projection = yield* getProjectThreadRecords(input, ["runs", "messages", "turnItems"], {
       messageIds: [input.messageId],
       turnItemTypes: ["user_message"],

@@ -118,6 +118,7 @@ export function validateScheduledTasksSearch(raw: Record<string, unknown>): {
     ...(Object.hasOwn(raw, "taskId")
       ? { taskId: Option.getOrUndefined(decodeScheduledTaskId(raw.taskId)) }
       : {}),
+    ...(raw.reviewMissedRun === true ? { reviewMissedRun: true } : {}),
   };
 }
 

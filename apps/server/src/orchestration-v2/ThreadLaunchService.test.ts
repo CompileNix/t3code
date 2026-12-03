@@ -165,6 +165,7 @@ interface HarnessOptions {
     command: Parameters<ThreadManagement.ThreadManagementService["Service"]["dispatch"]>[0],
     dispatch: ThreadManagement.ThreadManagementService["Service"]["dispatch"],
   ) => ReturnType<ThreadManagement.ThreadManagementService["Service"]["dispatch"]>;
+  readonly getLaunchProjection?: ThreadManagement.ThreadManagementService["Service"]["getThreadProjection"];
   readonly isGitRepository?: CheckpointStore.CheckpointStore["Service"]["isGitRepository"];
 }
 
@@ -277,8 +278,9 @@ function makeHarness(options: HarnessOptions = {}) {
       }),
   );
   const interceptDispatch = options.dispatch;
+  const getLaunchProjection = options.getLaunchProjection;
   const layerLaunchThreads =
-    interceptDispatch === undefined
+    interceptDispatch === undefined && getLaunchProjection === undefined
       ? layerThreadManagement
       : Layer.effect(
           ThreadManagement.ThreadManagementService,
@@ -286,7 +288,11 @@ function makeHarness(options: HarnessOptions = {}) {
             const threads = yield* ThreadManagement.ThreadManagementService;
             return ThreadManagement.ThreadManagementService.of({
               ...threads,
-              dispatch: (command) => interceptDispatch(command, threads.dispatch),
+              dispatch:
+                interceptDispatch === undefined
+                  ? threads.dispatch
+                  : (command) => interceptDispatch(command, threads.dispatch),
+              getThreadProjection: getLaunchProjection ?? threads.getThreadProjection,
             });
           }),
         ).pipe(Layer.provide(layerThreadManagement));
@@ -392,6 +398,35 @@ function launchInput(input: {
     creationSource: "web" as const,
   };
 }
+
+it.effect("reports durable run acceptance even when reading the launch reply fails", () => {
+  const harness = makeHarness({
+    getLaunchProjection: (threadId) =>
+      Effect.fail(
+        new Orchestrator.OrchestratorProjectionError({
+          threadId,
+          cause: new Error("test reply projection failure"),
+        }),
+      ),
+  });
+  return Effect.gen(function* () {
+    const launcher = yield* ThreadLaunch.ThreadLaunchService;
+    const threads = yield* ThreadManagement.ThreadManagementService;
+    const input = launchInput({
+      command: "command:reply-projection",
+      thread: "thread:reply-projection",
+      message: "Run accepted",
+    });
+    const accepted = yield* Ref.make<ThreadId[]>([]);
+    yield* launcher
+      .launch(input, (threadId) => Ref.update(accepted, (ids) => [...ids, threadId]))
+      .pipe(Effect.flip);
+    assert.deepEqual(yield* Ref.get(accepted), [input.threadId]);
+    const projection = yield* threads.getThreadProjection(input.threadId);
+    assert.equal(projection.runs.length, 1);
+    assert.equal(projection.messages[0]?.id, input.initialMessage?.messageId);
+  }).pipe(Effect.provide(harness.layer));
+});
 
 const forkSideChat = (
   threads: ThreadManagement.ThreadManagementService["Service"],

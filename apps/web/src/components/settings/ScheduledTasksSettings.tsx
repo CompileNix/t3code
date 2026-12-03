@@ -53,8 +53,13 @@ import {
 import { msg, T, useGT, useLocale, useMessages, Var, plural, part, type Msg } from "gt-react";
 import { m, type MessageResolver } from "../../i18n/messages";
 
-import { formatRelativeTime } from "../../timestampFormat";
-import { useClientSettings, useEnvironmentSettings } from "../../hooks/useSettings";
+import { formatDateTimeTimestamp, formatRelativeTime } from "../../timestampFormat";
+import {
+  updateClientSettings,
+  useClientSettings,
+  useClientSettingsHydrated,
+  useEnvironmentSettings,
+} from "../../hooks/useSettings";
 import { getCustomModelOptionsByInstance, selectsPlanAgent } from "../../modelSelection";
 import { providerInstanceEntriesFor } from "../../providerInstances";
 import { usePrimaryCloudLinkState } from "../../cloud/cloudLinkState";
@@ -123,7 +128,7 @@ import { ProviderModelPicker } from "../chat/ProviderModelPicker";
 import { TraitsPicker } from "../chat/TraitsPicker";
 import { createModelSelection } from "@t3tools/shared/model";
 import { Badge } from "../ui/badge";
-import { Button } from "../ui/button";
+import { Button, InlineButton } from "../ui/button";
 import {
   Combobox,
   ComboboxEmpty,
@@ -402,10 +407,13 @@ function statusVariant(status: ScheduledTask["lastRunStatus"]) {
 export function ScheduledTasksSettings(target: {
   readonly environmentId?: EnvironmentId | undefined;
   readonly taskId?: ScheduledTaskId | undefined;
+  readonly reviewMissedRun?: boolean;
 }) {
   const setting = useSearchableSetting();
   const gt = useGT();
   const { scope, environments, connectedEnvironments, environment } = useSettingsScope();
+  const showWarnings = useClientSettings((settings) => settings.missedScheduledTaskWarnings);
+  const hydrated = useClientSettingsHydrated();
   const [editor, setEditor] = useState<{
     environmentId: EnvironmentId;
     task: ScheduledTask | null;
@@ -415,6 +423,7 @@ export function ScheduledTasksSettings(target: {
   };
   const defaultEnvironment = environment ?? connectedEnvironments[0];
   const linkedEnvironmentId = target.environmentId ?? defaultEnvironment?.environmentId;
+  const reviewing = target.reviewMissedRun === true && target.taskId !== undefined;
   const linkedEnvironmentConnected = environments.some(
     (entry) =>
       entry.environmentId === linkedEnvironmentId &&
@@ -422,7 +431,10 @@ export function ScheduledTasksSettings(target: {
       entry.serverConfig !== null,
   );
   const linkedTasksQuery = useEnvironmentQuery(
-    target.taskId !== undefined && linkedEnvironmentId !== undefined && linkedEnvironmentConnected
+    !reviewing &&
+      target.taskId !== undefined &&
+      linkedEnvironmentId !== undefined &&
+      linkedEnvironmentConnected
       ? serverEnvironment.scheduledTasksLive({ environmentId: linkedEnvironmentId, input: {} })
       : null,
   );
@@ -446,7 +458,7 @@ export function ScheduledTasksSettings(target: {
   const navigate = useNavigate({ from: "/settings/scheduled-tasks" });
   const closeEditor = () => {
     setEditor(null);
-    if (target.taskId === undefined) return;
+    if (target.taskId === undefined || reviewing) return;
     void navigate({
       to: "/settings/scheduled-tasks",
       search: ({ taskId: _closed, ...rest }) => rest,
@@ -485,6 +497,22 @@ export function ScheduledTasksSettings(target: {
           </Button>
         }
       >
+        <SettingsGroup>
+          <SettingsRow
+            title={gt`Warn about missed scheduled tasks`}
+            description={gt`Show warnings on this device when a scheduled run is skipped because it was overdue.`}
+            control={
+              <Switch
+                aria-label={gt`Warn about missed scheduled tasks`}
+                checked={showWarnings}
+                disabled={!hydrated}
+                onCheckedChange={(missedScheduledTaskWarnings) =>
+                  void updateClientSettings({ missedScheduledTaskWarnings })
+                }
+              />
+            }
+          />
+        </SettingsGroup>
         {scope.kind === "unavailable" ? (
           <SettingsSection title={gt`Unavailable selection`}>
             <SettingsRow title={scope.message} />
@@ -503,7 +531,7 @@ export function ScheduledTasksSettings(target: {
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
-        ) : environments.length > 1 ? (
+        ) : environments.length > 1 && !reviewing ? (
           <ScheduledTaskEnvironmentList
             environmentId={linkedEnvironmentId}
             taskId={target.taskId}
@@ -511,16 +539,31 @@ export function ScheduledTasksSettings(target: {
           />
         ) : (
           <div className="space-y-8">
-            {environments.map((entry) => (
-              <ScheduledTaskEnvironmentSection
-                key={entry.environmentId}
-                environment={entry}
-                taskId={linkedEnvironmentId === entry.environmentId ? target.taskId : undefined}
-                onEdit={openForEdit}
-              />
-            ))}
+            {environments
+              .filter((entry) => !reviewing || entry.environmentId === linkedEnvironmentId)
+              .map((entry) => (
+                <ScheduledTaskEnvironmentSection
+                  key={entry.environmentId}
+                  environment={entry}
+                  taskId={linkedEnvironmentId === entry.environmentId ? target.taskId : undefined}
+                  review={reviewing}
+                  onEdit={openForEdit}
+                />
+              ))}
           </div>
         )}
+        {reviewing ? (
+          <InlineButton
+            onClick={() =>
+              void navigate({
+                to: "/settings/scheduled-tasks",
+                search: ({ taskId: _taskId, reviewMissedRun: _review, ...rest }) => rest,
+              })
+            }
+          >
+            <T>View all scheduled tasks</T>
+          </InlineButton>
+        ) : null}
       </SettingsSection>
       {editor ? (
         <ScheduledTaskEditorDialog
@@ -696,10 +739,12 @@ function ScheduledTaskEnvironmentSubtitle({
 function ScheduledTaskEnvironmentSection({
   environment,
   taskId,
+  review,
   onEdit,
 }: {
   readonly environment: EnvironmentPresentation;
   readonly taskId?: ScheduledTaskId | undefined;
+  readonly review: boolean;
   readonly onEdit: (environmentId: EnvironmentId, task: ScheduledTask) => void;
 }) {
   const gt = useGT();
@@ -715,8 +760,10 @@ function ScheduledTaskEnvironmentSection({
       : null,
     useMessages(),
   );
-  const tasks = tasksQuery.data?.tasks.filter((task) =>
-    matchesScheduledTaskScope(scope, environment.environmentId, task.projectId),
+  const tasks = tasksQuery.data?.tasks.filter(
+    (task) =>
+      (!review || task.id === taskId) &&
+      matchesScheduledTaskScope(scope, environment.environmentId, task.projectId),
   );
   const linkedTask = tasks?.find((task) => task.id === taskId);
   return (
@@ -748,7 +795,7 @@ function ScheduledTaskEnvironmentSection({
               role="status"
             />
           ) : null}
-          {tasks.length === 0 ? (
+          {tasks.length === 0 && !review ? (
             <SettingsRow
               title={gt`No scheduled tasks`}
               description={gt`No tasks match this environment and project selection.`}
@@ -897,6 +944,7 @@ function ScheduledTaskRow({
             <ScheduledTaskThreadLink environmentId={environmentId} threadId={task.threadId} />
           ) : null}
           {task.lastRunError ? <span className="text-destructive">{task.lastRunError}</span> : null}
+          <MissedRunTime value={task.missedRunAt} />
         </div>
       }
       control={
@@ -1276,6 +1324,16 @@ function WebhookDeliveryMode({ environmentId }: { readonly environmentId: Enviro
         <T>Change in Sharing & access</T>
       </Link>
     </p>
+  );
+}
+
+function MissedRunTime({ value }: { readonly value: string | undefined }) {
+  const gt = useGT();
+  const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
+  return value === undefined ? null : (
+    <span>
+      {gt`Missed run: ${{ time: formatDateTimeTimestamp(value, timestampFormat) }}`}
+    </span>
   );
 }
 

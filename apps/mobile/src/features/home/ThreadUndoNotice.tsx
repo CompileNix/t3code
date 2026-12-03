@@ -18,6 +18,7 @@ import {
 } from "../layout/workspace/WorkspaceTabsContext";
 import { FabTopContext } from "./FabScrollContext";
 import { HostPressurePill, type OpenThread } from "./HostPressurePill";
+import { MissedScheduledTasksPill } from "./MissedScheduledTasksPill";
 import {
   dismissThreadUndoNotice,
   readThreadUndoNotice,
@@ -95,7 +96,10 @@ export function ThreadUndoNotice(props: {
       pointerEvents="box-none"
     >
       {notice === null ? (
-        <HostPressurePill onOpenThread={props.onOpenThread} />
+        <View className="gap-2" pointerEvents="box-none">
+          <MissedScheduledTasksPill />
+          <HostPressurePill onOpenThread={props.onOpenThread} />
+        </View>
       ) : (
         <Toast
           message={

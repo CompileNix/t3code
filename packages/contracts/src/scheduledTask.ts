@@ -272,6 +272,7 @@ export const ScheduledTask = Schema.Struct({
   lastRunAt: Schema.NullOr(IsoDateTime),
   lastRunStatus: ScheduledTaskRunStatus,
   lastRunError: Schema.NullOr(Schema.String),
+  missedRunAt: Schema.optionalKey(IsoDateTime),
   runCount: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   webhook: Schema.optional(ScheduledTaskWebhookEndpoint),
   /** Why the task cannot run regardless of `enabled`, such as a managed policy refusing webhooks. */
@@ -288,6 +289,15 @@ export const ScheduledTaskListResult = Schema.Struct({
   timeZone: Schema.optional(TrimmedNonEmptyString),
 });
 export type ScheduledTaskListResult = typeof ScheduledTaskListResult.Type;
+
+export const ScheduledTaskMissedRuns = Schema.Array(
+  Schema.Struct({
+    id: ScheduledTaskId,
+    title: TrimmedNonEmptyString,
+    missedRunAt: IsoDateTime,
+  }),
+);
+export type ScheduledTaskMissedRuns = typeof ScheduledTaskMissedRuns.Type;
 
 export const ScheduledTaskUpsertInput = Schema.Struct({
   id: Schema.optional(ScheduledTaskId),

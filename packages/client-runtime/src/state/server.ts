@@ -1555,6 +1555,22 @@ export function createServerEnvironmentAtoms<R, E>(
     const live = workflowsLive({ environmentId, input: {} });
     return (get: Atom.AtomContext) => Option.getOrUndefined(AsyncResult.value(get(live)));
   };
+  const scheduledTaskMissedRunsLive = createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+    label: "environment-data:server:scheduled-tasks:missed-runs",
+    tag: WS_METHODS.scheduledTasksSubscribeMissedRuns,
+    idleTtlMs: 0,
+  });
+  const scheduledTaskMissedRuns = Atom.family((environmentIdsKey: string) => {
+    const environmentIds = JSON.parse(environmentIdsKey) as EnvironmentId[];
+    return Atom.make((get) =>
+      environmentIds.flatMap((environmentId) => {
+        const result = get(scheduledTaskMissedRunsLive({ environmentId, input: {} }));
+        return result._tag === "Success"
+          ? result.value.map((run) => ({ ...run, environmentId }))
+          : [];
+      }),
+    );
+  });
   // Keyed by a JSON array of environment ids, like the compaction notice, to read them as one.
   const workflowsLiveAcross = Atom.family((environmentIdsKey: string) => {
     const sources = (JSON.parse(environmentIdsKey) as EnvironmentId[]).map((environmentId) => ({
@@ -1773,6 +1789,7 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:scheduled-tasks:live",
       tag: WS_METHODS.scheduledTasksSubscribe,
     }),
+    scheduledTaskMissedRuns,
     // A cold transcript scan is measured in seconds, so keep the result around
     // long enough that switching windows or re-rendering does not rescan. With
     // nothing to show yet, the server's last scan answers first, then a plain

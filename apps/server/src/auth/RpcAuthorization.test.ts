@@ -90,6 +90,15 @@ describe("RPC authorization scopes", () => {
     }
   });
 
+  it("lets thread readers observe missed scheduled runs without granting run access", () => {
+    expect(requiredScopeForRpcMethod(WS_METHODS.scheduledTasksSubscribeMissedRuns)).toBe(
+      AuthOrchestrationReadScope,
+    );
+    expect(requiredScopeForRpcMethod(WS_METHODS.scheduledTasksRunNow)).toBe(
+      AuthOrchestrationOperateScope,
+    );
+  });
+
   it("lets file readers see a task folder and takes source control to add a repository to it", () => {
     expect(requiredScopeForRpcMethod(WS_METHODS.workspaceTaskFolder)).toBe(AuthFilesystemReadScope);
     expect(requiredScopeForRpcMethod(WS_METHODS.workspaceAddTaskFolderRepository)).toBe(
