@@ -12,6 +12,7 @@ import {
   PullRequestListControls,
   PullRequestSavedView,
 } from "@t3tools/client-runtime/pull-request-list";
+import { MissedRunDismissals } from "@t3tools/client-runtime/scheduled-task-missed-runs";
 import {
   HostPressureDismissal,
   type HostPressureDismissals,
@@ -41,6 +42,7 @@ import { MobileStorageDecodeError, MobileStorageEncodeError } from "./mobile-sto
 const PREFERENCES_KEY = "t3code.preferences";
 const PREFERENCES_FALLBACK_KEY = "t3code.preferences.fallback";
 const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
+const isMissedRunDismissals = Schema.is(MissedRunDismissals);
 
 export { PullRequestListControls, PullRequestSavedView };
 const isPullRequestSavedView = Schema.is(PullRequestSavedView);
@@ -166,6 +168,8 @@ export interface Preferences {
   /** Per host, when the newest T3 Connect device this phone has announced first signed in. */
   readonly connectDevicesSeenThrough?: Readonly<Record<string, number>>;
   readonly hostPressureDismissals?: HostPressureDismissals;
+  readonly missedScheduledTaskWarnings?: boolean;
+  readonly missedRunDismissals?: MissedRunDismissals;
   /** Hardware-keyboard Return behavior in the composer. */
   readonly composerEnterBehavior?: ComposerEnterBehavior;
   readonly followUpBehavior?: FollowUpBehavior;
@@ -277,6 +281,8 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     dismissedDatabaseStorageNotices?: readonly string[];
     connectDevicesSeenThrough?: Readonly<Record<string, number>>;
     hostPressureDismissals?: HostPressureDismissals;
+    missedScheduledTaskWarnings?: boolean;
+    missedRunDismissals?: MissedRunDismissals;
     composerEnterBehavior?: ComposerEnterBehavior;
     followUpBehavior?: FollowUpBehavior;
     reviewDefaultSection?: ReviewDefaultSection;
@@ -423,6 +429,12 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   if (Array.isArray(parsed.hostPressureDismissals)) {
     preferences.hostPressureDismissals =
       parsed.hostPressureDismissals.filter(isHostPressureDismissal);
+  }
+  if (typeof parsed.missedScheduledTaskWarnings === "boolean") {
+    preferences.missedScheduledTaskWarnings = parsed.missedScheduledTaskWarnings;
+  }
+  if (isMissedRunDismissals(parsed.missedRunDismissals)) {
+    preferences.missedRunDismissals = parsed.missedRunDismissals;
   }
   if (parsed.composerEnterBehavior === "send" || parsed.composerEnterBehavior === "newline") {
     preferences.composerEnterBehavior = parsed.composerEnterBehavior;

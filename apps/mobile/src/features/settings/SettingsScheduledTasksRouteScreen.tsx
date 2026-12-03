@@ -1,6 +1,7 @@
 import { msg, T, useGT, useLocale, useMessages, Var } from "gt-react-native";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import * as Dialog from "../../components/ui/Dialog";
+import { ListActionRow } from "../../components/ui/ListActionRow";
 import { useAtomValue } from "@effect/atom-react";
 import {
   AuthOrchestrationOperateScope,
@@ -12,6 +13,7 @@ import type {
   EnvironmentId,
   ProjectId,
   ScheduledTask,
+  ScheduledTaskId,
   ScheduledTaskThreadMode,
   ScheduledTaskUpsertInput,
 } from "@t3tools/contracts";
@@ -44,7 +46,13 @@ import { scheduledTaskWorktreeBaseRef } from "@t3tools/client-runtime/scheduled-
 import { scheduleTimeZoneLabel } from "@t3tools/client-runtime/scheduled-task-time-zone";
 import type { MessageResolver } from "../../i18n/messages";
 import { useRef, useState, type ReactNode } from "react";
-import { useFocusEffect, useNavigation, usePreventRemove } from "@react-navigation/native";
+import {
+  useFocusEffect,
+  useNavigation,
+  usePreventRemove,
+  type StaticScreenProps,
+} from "@react-navigation/native";
+import { AsyncResult } from "effect/reactivity";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { AppState, Platform, Pressable, TextInput as RNTextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -67,6 +75,7 @@ import { usePreparedConnection } from "../../state/session";
 import { buildModelOptions } from "../../lib/modelOptions";
 import { withImplicitFastModeSelection } from "../../lib/providerOptions";
 import { useProjects, useEnvironmentServerConfig } from "../../state/entities";
+import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { useEnvironmentQuery } from "../../state/query";
 import { usePaginatedBranches } from "../../state/queries";
 import { serverEnvironment } from "../../state/server";
@@ -77,6 +86,8 @@ import { ScheduledTaskPromptField } from "./components/ScheduledTaskPromptField"
 import { useSettingsEnvironmentMenu } from "./components/SettingsEnvironmentFilterHeader";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
+import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
+import { openSettings } from "./settings-navigation";
 import { useSettingsEnvironmentFilter, type SettingsTarget } from "./settings-environment-filter";
 import {
   changeDraftProject,
@@ -439,8 +450,18 @@ function PickerRow(props: {
   );
 }
 
-export function SettingsScheduledTasksRouteScreen() {
+export function SettingsScheduledTasksRouteScreen({
+  route,
+}: StaticScreenProps<
+  | {
+      readonly review?: { readonly environmentId: EnvironmentId; readonly taskId: ScheduledTaskId };
+    }
+  | undefined
+>) {
   const gt = useGT();
+  const review = route.params?.review;
+  const preferences = useAtomValue(mobilePreferencesAtom);
+  const savePreferences = useAtomCommand(saveMobilePreferences);
   const [now, setNow] = useState(Date.now);
   useFocusEffect(() => {
     const updateNow = () => setNow(Date.now());
@@ -457,12 +478,15 @@ export function SettingsScheduledTasksRouteScreen() {
   const { availableTargets, selectedTargets, selectedProjectKey, projectGroups } =
     useSettingsEnvironmentFilter();
   const selectedGroup = projectGroups.find((group) => group.key === selectedProjectKey);
-  const visibleEnvironments = settingsTargetsForProject(
-    selectedTargets,
-    selectedProjectKey === null ? null : selectedGroup,
-  );
+  const visibleEnvironments =
+    review === undefined
+      ? settingsTargetsForProject(
+          selectedTargets,
+          selectedProjectKey === null ? null : selectedGroup,
+        )
+      : availableTargets.filter((target) => target.environmentId === review.environmentId);
   const { startEditor, resetEditor } = useScheduledTaskEditor();
-  const navigation = useNavigation<NativeStackNavigationProp<ScheduledTaskRoutes>>();
+  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const environmentMenu = useSettingsEnvironmentMenu();
   const newTask = () => {
@@ -474,15 +498,19 @@ export function SettingsScheduledTasksRouteScreen() {
   return (
     <SettingsScreen
       title={gt`Scheduled tasks`}
-      actions={[
-        {
-          accessibilityLabel: gt`New task`,
-          icon: "plus",
-          disabled: visibleEnvironments.length === 0,
-          onPress: newTask,
-        },
-      ]}
-      menus={[environmentMenu]}
+      actions={
+        review === undefined
+          ? [
+              {
+                accessibilityLabel: gt`New task`,
+                icon: "plus",
+                disabled: visibleEnvironments.length === 0,
+                onPress: newTask,
+              },
+            ]
+          : []
+      }
+      menus={review === undefined ? [environmentMenu] : []}
     >
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -493,14 +521,31 @@ export function SettingsScheduledTasksRouteScreen() {
         contentContainerClassName="gap-5 px-5 pt-4"
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
       >
+        {review === undefined ? (
+          <SettingsSection>
+            <SettingsSwitchRow
+              label={gt`Warn about missed scheduled tasks`}
+              subtitle={gt`Show warnings on this device when a scheduled run is skipped because it was overdue.`}
+              disabled={!AsyncResult.isSuccess(preferences)}
+              value={
+                !AsyncResult.isSuccess(preferences) ||
+                preferences.value.missedScheduledTaskWarnings !== false
+              }
+              onValueChange={(missedScheduledTaskWarnings) =>
+                void savePreferences({ missedScheduledTaskWarnings })
+              }
+            />
+          </SettingsSection>
+        ) : null}
         {visibleEnvironments.length > 0 ? (
           visibleEnvironments.map((environment) => (
             <EnvironmentTasks
               key={environment.environmentId}
               environment={environment}
               now={now}
+              taskId={review?.taskId}
               projectIds={
-                selectedProjectKey === null
+                review !== undefined || selectedProjectKey === null
                   ? null
                   : (selectedGroup?.members
                       .filter(
@@ -520,11 +565,21 @@ export function SettingsScheduledTasksRouteScreen() {
           ))
         ) : (
           <Text className="px-2 text-base text-foreground-muted">
-            {availableTargets.length === 0
-              ? gt`Connect an environment to view and create scheduled tasks.`
-              : gt`No environments match these filters. Change the filter above.`}
+            {review !== undefined
+              ? gt`Reconnect the environment to view this task.`
+              : availableTargets.length === 0
+                ? gt`Connect an environment to view and create scheduled tasks.`
+                : gt`No environments match these filters. Change the filter above.`}
           </Text>
         )}
+        {review !== undefined ? (
+          <SettingsSection>
+            <ListActionRow
+              label={gt`View all scheduled tasks`}
+              onPress={() => openSettings(navigation, "SettingsScheduledTasks")}
+            />
+          </SettingsSection>
+        ) : null}
       </ScrollView>
     </SettingsScreen>
   );
@@ -1590,11 +1645,13 @@ function WebhookScheduleDetails({
 function EnvironmentTasks({
   environment,
   now,
+  taskId,
   projectIds,
   onEdit,
 }: {
   readonly environment: SettingsTarget;
   readonly now: number;
+  readonly taskId: ScheduledTaskId | undefined;
   readonly projectIds: readonly ProjectId[] | null;
   readonly onEdit: (task: ScheduledTask) => void;
 }) {
@@ -1606,7 +1663,9 @@ function EnvironmentTasks({
     serverEnvironment.scheduledTasksLive({ environmentId, input: {} }),
   );
   const visibleTasks = tasks.data?.tasks.filter(
-    (task) => projectIds === null || projectIds.includes(task.projectId),
+    (task) =>
+      (taskId === undefined || task.id === taskId) &&
+      (projectIds === null || projectIds.includes(task.projectId)),
   );
   const canOperate = useAtomValue(
     serverEnvironment.upsertScheduledTask.permissionAtom(environmentId),
@@ -1669,7 +1728,11 @@ function EnvironmentTasks({
         </Text>
       ) : visibleTasks?.length === 0 ? (
         <Text className="p-4 text-base text-foreground-muted">
-          {projectIds === null ? gt`No scheduled tasks yet.` : gt`No tasks in this project.`}
+          {taskId !== undefined
+            ? gt`Task unavailable`
+            : projectIds === null
+              ? gt`No scheduled tasks yet.`
+              : gt`No tasks in this project.`}
         </Text>
       ) : (
         visibleTasks?.map((task, index) => (
@@ -1711,6 +1774,14 @@ function EnvironmentTasks({
                   </T>
                 </Text>
               ) : null}
+              {task.missedRunAt === undefined ? null : (
+                <Text className="text-sm text-foreground-muted">
+                  {gt`Missed run: ${{ time: new Date(task.missedRunAt).toLocaleString(undefined, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  }) }}`}
+                </Text>
+              )}
             </Pressable>
             <Menu
               actions={[

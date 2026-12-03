@@ -84,6 +84,15 @@ describe("RPC authorization scopes", () => {
     }
   });
 
+  it("lets thread readers observe missed scheduled runs without granting run access", () => {
+    expect(requiredScopeForRpcMethod(WS_METHODS.scheduledTasksSubscribeMissedRuns)).toBe(
+      AuthOrchestrationReadScope,
+    );
+    expect(requiredScopeForRpcMethod(WS_METHODS.scheduledTasksRunNow)).toBe(
+      AuthOrchestrationOperateScope,
+    );
+  });
+
   it("still lets readers load settings the way installed Swift clients ask", () => {
     expect(requiredScopeForRpcMethod("server.getSettings")).toBe(AuthOrchestrationReadScope);
   });

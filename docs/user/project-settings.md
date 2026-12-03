@@ -57,6 +57,7 @@ Create and manage scheduled tasks in **Settings → Scheduled tasks** (web, desk
 - **Schedules**: Recurring fixed-time schedules use the target environment's time zone. **Once** uses your local time zone (runs on reconnect if offline).
 - **Destination**: Choose **New thread each run**, **One thread (continue conversation)**, or **One thread (fresh session each run)**. Deleting a target thread deletes tasks bound to it; archiving a target thread causes runs to fail (settle it instead).
 - **Controls**: Edit, pause, resume, run now (except webhook tasks), or delete from the list.
+- **Missed runs**: A fixed-time run skipped more than 10 minutes after it was due appears in **Missed scheduled tasks** once the environment is connected. Review the affected task, dismiss the miss on this device, or start a fresh run with **Run now**. Turn the warning off for this device under **Settings → Scheduled tasks → Warn about missed scheduled tasks**.
 
 ### Webhook automations
 
