@@ -25027,5 +25027,167 @@
       }
     ],
     ")"
-  ]
+  ],
+  "c59d8b3287f3a2b2": "Rozumowanie",
+  "a6b163dd65b336fd": "Wyjście",
+  "04ac19e000595e96": "Wywołania narzędzi",
+  "e6c9dc16b284b7a0": "Model/inne",
+  "750d226d76ba81af": "Polecenie",
+  "4828f83093694850": "Zmiana pliku",
+  "fb8ba76d2f4e471c": "Wyszukiwanie",
+  "07227bd7f0a64771": "Web",
+  "82c0e6fc8055d9c4": "MCP/inne",
+  "55180acc2bc7f36e": "Subagent",
+  "733b69e91cda5ef0": "Obejmuje oczekiwanie na podagenty i delegowane zadania, liczone raz, gdy się nakładają. Nie obejmuje czasu oczekiwania na Ciebie.",
+  "a2d158c78daea0d6": "Nie obejmuje czasu oczekiwania na Ciebie. Czas agentów sumuje wszystkich agentów, więc może przekroczyć czas rzeczywisty.",
+  "d4423ccf7fe0af52": ["Częściowo: ", ["reported"], " z ", ["total"], " tur zgłosiło tokeny."],
+  "d11ee058377720c6": ["Tokeny niezgłoszone przez ", ["providers"], "."],
+  "2c7c2e6b3a513c0f": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "1 zadanie delegowane do innego środowiska wlicza się tylko do czasu rzeczywistego.",
+        "one": [
+          ["count"],
+          " zadanie delegowane do innych środowisk wlicza się tylko do czasu rzeczywistego."
+        ],
+        "few": [
+          ["count"],
+          " zadania delegowane do innych środowisk wliczają się tylko do czasu rzeczywistego."
+        ],
+        "many": [
+          ["count"],
+          " zadań delegowanych do innych środowisk wlicza się tylko do czasu rzeczywistego."
+        ],
+        "other": [
+          ["count"],
+          " zadania delegowanego do innych środowisk wlicza się tylko do czasu rzeczywistego."
+        ]
+      }
+    ]
+  ],
+  "e301706a9f36bc6e": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "1 środowisko nie jest uwzględnione: jest offline lub jego serwer jest starszy niż statystyki sesji.",
+        "one": [
+          ["count"],
+          " środowisko nie jest uwzględnione: jest offline lub jego serwer jest starszy niż statystyki sesji."
+        ],
+        "few": [
+          ["count"],
+          " środowiska nie są uwzględnione: są offline lub ich serwery są starsze niż statystyki sesji."
+        ],
+        "many": [
+          ["count"],
+          " środowisk nie jest uwzględnionych: są offline lub ich serwery są starsze niż statystyki sesji."
+        ],
+        "other": [
+          ["count"],
+          " środowiska nie uwzględniono: są offline lub ich serwery są starsze niż statystyki sesji."
+        ]
+      }
+    ]
+  ],
+  "3367cd12bce4efae": "Statystyki sesji",
+  "2737fe572f52dbfd": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Obejmuje ", ["count"], " wątek podagenta."],
+        "few": ["Obejmuje ", ["count"], " wątki podagentów."],
+        "many": ["Obejmuje ", ["count"], " wątków podagentów."],
+        "other": ["Obejmuje ", ["count"], " wątku podagentów."]
+      }
+    ]
+  ],
+  "a60a6287c6043481": "Czas agentów",
+  "5f3f2d6c57a28c02": ["+ ", ["elapsed"], " w toku"],
+  "546cfd8ff432c2f3": "Czas rzeczywisty",
+  "67113efdfd8d989f": "Brak jeszcze liczby tokenów.",
+  "5a35794ecaa8c27c": "Wywołania narzędzi",
+  "a34e24e9317c18c5": "Statystyki sesji według projektu",
+  "6d64f8d0066f0310": "Brak statystyk sesji w tym okresie.",
+  "8890d27048f80ac7": [
+    "Wyjście obejmuje ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " rozumowania."
+  ],
+  "a797195933202861": [
+    "Podagenty i kompaktowanie (tylko wejście/wyjście):",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": [
+        {
+          "i": 2,
+          "v": "v"
+        },
+        " wej. ·",
+        " ",
+        {
+          "i": 3,
+          "v": "v"
+        },
+        " wyj."
+      ]
+    }
+  ],
+  "5ddf4d0a4ec33a41": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "tokenów ·",
+    " ",
+    {
+      "t": "span",
+      "i": 3,
+      "c": {
+        "i": 4,
+        "v": "v"
+      }
+    },
+    " ",
+    "czasu rzeczywistego ·",
+    " ",
+    {
+      "t": "span",
+      "i": 5,
+      "c": {
+        "i": 6,
+        "v": "v"
+      }
+    },
+    " ",
+    "czasu agentów ·",
+    " ",
+    {
+      "t": "span",
+      "i": 7,
+      "c": {
+        "i": 8,
+        "v": "v"
+      }
+    },
+    " ",
+    "wywołań narzędzi"
+  ],
+  "7432c240aa714c0a": "Brak zakończonych tur w tym okresie.",
+  "7de6cc7b1fe0d9e6": "Wątki",
+  "b30a1c3846fefd72": "Czas rzeczywisty",
+  "090c73e82eef71fa": "Czas agentów"
 }

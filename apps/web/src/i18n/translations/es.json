@@ -23385,5 +23385,142 @@
       }
     ],
     ")"
-  ]
+  ],
+  "c59d8b3287f3a2b2": "Razonamiento",
+  "a6b163dd65b336fd": "Salida",
+  "04ac19e000595e96": "Llamadas a herramientas",
+  "e6c9dc16b284b7a0": "Modelo/otros",
+  "750d226d76ba81af": "Comando",
+  "4828f83093694850": "Cambio de archivo",
+  "fb8ba76d2f4e471c": "Búsqueda",
+  "07227bd7f0a64771": "Web",
+  "82c0e6fc8055d9c4": "MCP/otros",
+  "55180acc2bc7f36e": "Subagente",
+  "733b69e91cda5ef0": "Incluye la espera a subagentes y tareas delegadas, contada una sola vez cuando se solapan. Excluye el tiempo de espera por ti.",
+  "a2d158c78daea0d6": "Excluye el tiempo de espera por ti. El tiempo de agente suma todos los agentes, así que puede superar el tiempo real.",
+  "d4423ccf7fe0af52": ["Parcial: ", ["reported"], " de ", ["total"], " turnos informaron tokens."],
+  "d11ee058377720c6": ["Tokens no informados por ", ["providers"], "."],
+  "2c7c2e6b3a513c0f": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "1 tarea delegada en otro entorno solo cuenta para el tiempo real.",
+        "other": [
+          ["count"],
+          " tareas delegadas en otros entornos solo cuentan para el tiempo real."
+        ]
+      }
+    ]
+  ],
+  "e301706a9f36bc6e": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "No se incluye 1 entorno: está sin conexión o su servidor es anterior a las estadísticas de sesión.",
+        "other": [
+          "No se incluyen ",
+          ["count"],
+          " entornos: están sin conexión o sus servidores son anteriores a las estadísticas de sesión."
+        ]
+      }
+    ]
+  ],
+  "3367cd12bce4efae": "Estadísticas de sesión",
+  "2737fe572f52dbfd": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Incluye ", ["count"], " hilo de subagente."],
+        "other": ["Incluye ", ["count"], " hilos de subagentes."]
+      }
+    ]
+  ],
+  "a60a6287c6043481": "Tiempo de agente",
+  "5f3f2d6c57a28c02": ["+ ", ["elapsed"], " en ejecución"],
+  "546cfd8ff432c2f3": "Tiempo real",
+  "67113efdfd8d989f": "Aún no hay recuentos de tokens.",
+  "5a35794ecaa8c27c": "Llamadas a herramientas",
+  "a34e24e9317c18c5": "Estadísticas de sesión por proyecto",
+  "6d64f8d0066f0310": "No hay estadísticas de sesión en este periodo.",
+  "8890d27048f80ac7": [
+    "La salida incluye ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " de razonamiento."
+  ],
+  "a797195933202861": [
+    "Subagentes y compactación (solo entrada/salida):",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": [
+        {
+          "i": 2,
+          "v": "v"
+        },
+        " entrada ·",
+        " ",
+        {
+          "i": 3,
+          "v": "v"
+        },
+        " salida"
+      ]
+    }
+  ],
+  "5ddf4d0a4ec33a41": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "tokens ·",
+    " ",
+    {
+      "t": "span",
+      "i": 3,
+      "c": {
+        "i": 4,
+        "v": "v"
+      }
+    },
+    " ",
+    "tiempo real ·",
+    " ",
+    {
+      "t": "span",
+      "i": 5,
+      "c": {
+        "i": 6,
+        "v": "v"
+      }
+    },
+    " ",
+    "tiempo de agente ·",
+    " ",
+    {
+      "t": "span",
+      "i": 7,
+      "c": {
+        "i": 8,
+        "v": "v"
+      }
+    },
+    " ",
+    "llamadas a herramientas"
+  ],
+  "7432c240aa714c0a": "No hay turnos finalizados en este periodo.",
+  "7de6cc7b1fe0d9e6": "Hilos",
+  "b30a1c3846fefd72": "Tiempo real",
+  "090c73e82eef71fa": "Tiempo de agente"
 }

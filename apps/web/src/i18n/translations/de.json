@@ -23455,5 +23455,144 @@
       }
     ],
     ")"
-  ]
+  ],
+  "c59d8b3287f3a2b2": "Denken",
+  "a6b163dd65b336fd": "Ausgabe",
+  "04ac19e000595e96": "Tool-Aufrufe",
+  "e6c9dc16b284b7a0": "Modell/Sonstiges",
+  "750d226d76ba81af": "Befehl",
+  "4828f83093694850": "Dateiänderung",
+  "fb8ba76d2f4e471c": "Suche",
+  "07227bd7f0a64771": "Web",
+  "82c0e6fc8055d9c4": "MCP/Sonstiges",
+  "55180acc2bc7f36e": "Subagent",
+  "733b69e91cda5ef0": "Umfasst das Warten auf Subagenten und delegierte Aufgaben, bei Überschneidung nur einmal gezählt. Ohne die Zeit, in der auf dich gewartet wird.",
+  "a2d158c78daea0d6": "Ohne die Zeit, in der auf dich gewartet wird. Die Agentenzeit addiert alle Agenten und kann daher die Echtzeit übersteigen.",
+  "d4423ccf7fe0af52": [
+    "Teilweise: ",
+    ["reported"],
+    " von ",
+    ["total"],
+    " Turns haben Tokens gemeldet."
+  ],
+  "d11ee058377720c6": ["Keine Token-Zahlen von ", ["providers"], "."],
+  "2c7c2e6b3a513c0f": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "1 delegierte Aufgabe in einer anderen Umgebung zählt nur zur Echtzeit.",
+        "other": [["count"], " delegierte Aufgaben in anderen Umgebungen zählen nur zur Echtzeit."]
+      }
+    ]
+  ],
+  "e301706a9f36bc6e": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "1 Umgebung ist nicht enthalten: Sie ist offline oder ihr Server ist älter als die Sitzungsstatistik.",
+        "other": [
+          ["count"],
+          " Umgebungen sind nicht enthalten: Sie sind offline oder ihre Server sind älter als die Sitzungsstatistik."
+        ]
+      }
+    ]
+  ],
+  "3367cd12bce4efae": "Sitzungsstatistik",
+  "2737fe572f52dbfd": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Enthält ", ["count"], " Subagent-Thread."],
+        "other": ["Enthält ", ["count"], " Subagent-Threads."]
+      }
+    ]
+  ],
+  "a60a6287c6043481": "Agentenzeit",
+  "5f3f2d6c57a28c02": ["+ ", ["elapsed"], " laufend"],
+  "546cfd8ff432c2f3": "Echtzeit",
+  "67113efdfd8d989f": "Noch keine Token-Zahlen.",
+  "5a35794ecaa8c27c": "Tool-Aufrufe",
+  "a34e24e9317c18c5": "Sitzungsstatistik nach Projekt",
+  "6d64f8d0066f0310": "Keine Sitzungsstatistik für diesen Zeitraum.",
+  "8890d27048f80ac7": [
+    "Die Ausgabe enthält ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " Denken."
+  ],
+  "a797195933202861": [
+    "Subagenten & Komprimierung (nur Ein-/Ausgabe):",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": [
+        {
+          "i": 2,
+          "v": "v"
+        },
+        " ein ·",
+        " ",
+        {
+          "i": 3,
+          "v": "v"
+        },
+        " aus"
+      ]
+    }
+  ],
+  "5ddf4d0a4ec33a41": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "Tokens ·",
+    " ",
+    {
+      "t": "span",
+      "i": 3,
+      "c": {
+        "i": 4,
+        "v": "v"
+      }
+    },
+    " ",
+    "Echtzeit ·",
+    " ",
+    {
+      "t": "span",
+      "i": 5,
+      "c": {
+        "i": 6,
+        "v": "v"
+      }
+    },
+    " ",
+    "Agentenzeit ·",
+    " ",
+    {
+      "t": "span",
+      "i": 7,
+      "c": {
+        "i": 8,
+        "v": "v"
+      }
+    },
+    " ",
+    "Tool-Aufrufe"
+  ],
+  "7432c240aa714c0a": "Keine abgeschlossenen Turns in diesem Zeitraum.",
+  "7de6cc7b1fe0d9e6": "Threads",
+  "b30a1c3846fefd72": "Echtzeit",
+  "090c73e82eef71fa": "Agentenzeit"
 }

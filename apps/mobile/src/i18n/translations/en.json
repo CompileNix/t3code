@@ -13939,5 +13939,139 @@
     ")"
   ],
   "c868b348e6b2f4b0": "Remove from queue",
-  "a8edc9a3b31cf829": "Remove from queue?"
+  "a8edc9a3b31cf829": "Remove from queue?",
+  "c59d8b3287f3a2b2": "Reasoning",
+  "a6b163dd65b336fd": "Output",
+  "04ac19e000595e96": "Tool calls",
+  "e6c9dc16b284b7a0": "Model/other",
+  "750d226d76ba81af": "Command",
+  "4828f83093694850": "File change",
+  "fb8ba76d2f4e471c": "Search",
+  "07227bd7f0a64771": "Web",
+  "82c0e6fc8055d9c4": "MCP/other",
+  "55180acc2bc7f36e": "Subagent",
+  "733b69e91cda5ef0": "Includes waiting on subagents and delegated tasks, counted once when they overlap. Excludes time spent waiting for you.",
+  "a2d158c78daea0d6": "Excludes time spent waiting for you. Agent time adds up every agent, so it can exceed wall time.",
+  "d4423ccf7fe0af52": ["Partial: ", ["reported"], " of ", ["total"], " turns reported tokens."],
+  "d11ee058377720c6": ["Tokens not reported by ", ["providers"], "."],
+  "2c7c2e6b3a513c0f": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "1 delegated task on another environment counts only toward wall time.",
+        "other": [["count"], " delegated tasks on other environments count only toward wall time."]
+      }
+    ]
+  ],
+  "e301706a9f36bc6e": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "1 environment is not included: it is offline or its server predates session stats.",
+        "other": [
+          ["count"],
+          " environments are not included: they are offline or their servers predate session stats."
+        ]
+      }
+    ]
+  ],
+  "9ecf056e6b494ff7": "More",
+  "3367cd12bce4efae": "Session stats",
+  "a41d43ece8354a02": "Tokens, time and tool calls",
+  "2737fe572f52dbfd": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Includes ", ["count"], " subagent thread."],
+        "other": ["Includes ", ["count"], " subagent threads."]
+      }
+    ]
+  ],
+  "a60a6287c6043481": "Agent time",
+  "9be2f7b6831b596e": "Tokens by type",
+  "5f3f2d6c57a28c02": ["+ ", ["elapsed"], " running"],
+  "546cfd8ff432c2f3": "Wall time",
+  "67113efdfd8d989f": "No token counts yet.",
+  "8890d27048f80ac7": [
+    "Output includes ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " reasoning."
+  ],
+  "e011f7d869ebd176": [
+    "Subagents & compaction (input/output only):",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " in ·",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " out"
+  ],
+  "5a35794ecaa8c27c": "Tool calls",
+  "50d804f922e3305c": "Session stats · all environments",
+  "56f5569b701f64c2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["count"],
+          " thread · ",
+          ["wall"],
+          " wall · ",
+          ["agent"],
+          " agent · ",
+          ["tools"],
+          " tool calls"
+        ],
+        "other": [
+          ["count"],
+          " threads · ",
+          ["wall"],
+          " wall · ",
+          ["agent"],
+          " agent · ",
+          ["tools"],
+          " tool calls"
+        ]
+      }
+    ]
+  ],
+  "7432c240aa714c0a": "No finished turns in this window.",
+  "01735f0cd0382c72": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " tokens ·",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " wall ·",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " agent time ·",
+    " ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    " tool calls"
+  ]
 }

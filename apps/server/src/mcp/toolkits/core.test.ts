@@ -48,6 +48,7 @@ import * as ProjectService from "../../project/ProjectService.ts";
 import * as ProviderRegistry from "../../provider/ProviderRegistry.ts";
 import * as SecretRequests from "../../secrets/SecretRequests.ts";
 import * as RemoteDelegation from "../../peer/RemoteDelegation.ts";
+import * as SessionStats from "../../sessionStats/SessionStatsService.ts";
 import * as ScheduledTaskService from "../../scheduledTasks/ScheduledTaskService.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 import * as McpHttpServer from "../McpHttpServer.ts";
@@ -713,7 +714,8 @@ it.effect("hides act-as-caller tools from a client caller", () =>
         Layer.provide(Layer.mock(ProjectService.ProjectService)({})),
         Layer.provide(Layer.mock(SecretRequests.SecretRequests)({})),
         Layer.provide(
-          Layer.merge(
+          Layer.mergeAll(
+            Layer.mock(SessionStats.SessionStatsService)({}),
             Layer.mock(RemoteDelegation.RemoteDelegation)({}),
             HandoffTestkit.layerUnused,
           ),
@@ -782,7 +784,8 @@ it.effect("a caller cannot rewrite a scheduled task that runs above its own mode
         Layer.provide(Layer.mock(PeerLinkRequests.PeerLinkRequests)({})),
         Layer.provide(Layer.mock(PeerLinks.PeerLinks)({})),
         Layer.provide(
-          Layer.merge(
+          Layer.mergeAll(
+            Layer.mock(SessionStats.SessionStatsService)({}),
             Layer.mock(RemoteDelegation.RemoteDelegation)({}),
             HandoffTestkit.layerUnused,
           ),
@@ -877,7 +880,8 @@ it.effect.each([
           Layer.provide(Layer.mock(ProjectService.ProjectService)({})),
           Layer.provide(Layer.mock(SecretRequests.SecretRequests)({})),
           Layer.provide(
-            Layer.merge(
+            Layer.mergeAll(
+              Layer.mock(SessionStats.SessionStatsService)({}),
               Layer.mock(RemoteDelegation.RemoteDelegation)({}),
               HandoffTestkit.layerUnused,
             ),
@@ -950,7 +954,8 @@ it.effect(
           Layer.provide(Layer.mock(ProjectService.ProjectService)({})),
           Layer.provide(Layer.mock(SecretRequests.SecretRequests)({})),
           Layer.provide(
-            Layer.merge(
+            Layer.mergeAll(
+              Layer.mock(SessionStats.SessionStatsService)({}),
               Layer.mock(RemoteDelegation.RemoteDelegation)({}),
               HandoffTestkit.layerUnused,
             ),
@@ -1056,7 +1061,8 @@ it.effect("discovers workflow stop targets and requires orchestration capability
         Layer.provide(Layer.mock(ProjectService.ProjectService)({})),
         Layer.provide(Layer.mock(SecretRequests.SecretRequests)({})),
         Layer.provide(
-          Layer.merge(
+          Layer.mergeAll(
+            Layer.mock(SessionStats.SessionStatsService)({}),
             Layer.mock(RemoteDelegation.RemoteDelegation)({}),
             HandoffTestkit.layerUnused,
           ),
