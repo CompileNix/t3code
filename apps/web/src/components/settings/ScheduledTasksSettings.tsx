@@ -1450,9 +1450,7 @@ function MissedRunTime({ value }: { readonly value: string | undefined }) {
   const gt = useGT();
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   return value === undefined ? null : (
-    <span>
-      {gt`Missed run: ${{ time: formatDateTimeTimestamp(value, timestampFormat) }}`}
-    </span>
+    <span>{gt`Missed run: ${{ time: formatDateTimeTimestamp(value, timestampFormat) }}`}</span>
   );
 }
 

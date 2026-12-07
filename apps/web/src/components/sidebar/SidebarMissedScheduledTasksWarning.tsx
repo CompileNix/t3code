@@ -83,10 +83,13 @@ function MissedRunsPopover({
         >
           <TriangleAlertIcon />
           <span className="truncate">
-            {gt`${plural({ count: runs.length }, {
-              one: part`${{ count: runs.length }} missed scheduled task`,
-              other: part`${{ count: runs.length }} missed scheduled tasks`,
-            })}`}
+            {gt`${plural(
+              { count: runs.length },
+              {
+                one: part`${{ count: runs.length }} missed scheduled task`,
+                other: part`${{ count: runs.length }} missed scheduled tasks`,
+              },
+            )}`}
           </span>
         </PopoverTrigger>
       </div>
