@@ -1807,10 +1807,12 @@ function EnvironmentTasks({
               ) : null}
               {task.missedRunAt === undefined ? null : (
                 <Text className="text-sm text-foreground-muted">
-                  {gt`Missed run: ${{ time: new Date(task.missedRunAt).toLocaleString(undefined, {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  }) }}`}
+                  {gt`Missed run: ${{
+                    time: new Date(task.missedRunAt).toLocaleString(undefined, {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    }),
+                  }}`}
                 </Text>
               )}
             </Pressable>

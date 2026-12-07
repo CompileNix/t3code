@@ -55,10 +55,13 @@ function MissedScheduledTasksNotice({ dismissals }: { readonly dismissals: Misse
 
   return (
     <Toast
-      message={gt`${plural({ count: visible.length }, {
-        one: part`${{ count: visible.length }} missed scheduled task`,
-        other: part`${{ count: visible.length }} missed scheduled tasks`,
-      })}`}
+      message={gt`${plural(
+        { count: visible.length },
+        {
+          one: part`${{ count: visible.length }} missed scheduled task`,
+          other: part`${{ count: visible.length }} missed scheduled tasks`,
+        },
+      )}`}
       tone="warning"
       singleLine
       expanded={expanded}
