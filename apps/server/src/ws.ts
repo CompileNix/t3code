@@ -195,6 +195,7 @@ import * as ScheduledTasks from "./scheduledTasks/ScheduledTaskService.ts";
 import * as Workflows from "./workflows/Workflows.ts";
 import * as WorkflowRuntime from "./workflows/WorkflowRuntime.ts";
 import * as SecretRequests from "./secrets/SecretRequests.ts";
+import * as SessionStats from "./sessionStats/SessionStatsService.ts";
 import * as FeedbackStore from "./feedback/FeedbackStore.ts";
 import * as GuestShareService from "./guest/GuestShareService.ts";
 import {
@@ -3459,6 +3460,7 @@ const layerWsRpc = (
         const providerSessionManager = yield* ProviderSessionManager.ProviderSessionManagerV2;
         const scheduledTasks = yield* ScheduledTasks.ScheduledTaskService;
         const homeWidgets = yield* HomeWidgets.HomeWidgetService;
+        const sessionStats = yield* SessionStats.SessionStatsService;
         const workflows = yield* Workflows.Workflows;
         const workflowDefinitions = yield* WorkflowRuntime.WorkflowDefinitions;
         // The service's messages are built from its own attributes, so they are safe to send.
@@ -3721,6 +3723,10 @@ const layerWsRpc = (
             threadManagement.stopWorkflow(input),
           [ORCHESTRATION_V2_WS_METHODS.forceStopThread]: (input) =>
             threadManagement.forceStopThread(input),
+          [ORCHESTRATION_V2_WS_METHODS.getThreadSessionStats]: (input) =>
+            sessionStats.getThreadSessionStats(input),
+          [ORCHESTRATION_V2_WS_METHODS.getSessionStatsRollup]: (input) =>
+            sessionStats.getSessionStatsRollup(input),
           [ORCHESTRATION_V2_WS_METHODS.getWorkflowScript]: (input) =>
             readWorkflowScript({ scriptPath: input.scriptPath }),
           [ORCHESTRATION_V2_WS_METHODS.getNativeChildWork]: (input) =>

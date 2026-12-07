@@ -1682,6 +1682,7 @@ function ThreadRouteContent(
               inspectorMode={inspectorMode}
               onOpenFilesInspector={handleOpenFilesInspector}
               onReturnToThread={props.onReturnToThread}
+              sessionStatsThreadId={selectedThread.id}
             />
           )
         }

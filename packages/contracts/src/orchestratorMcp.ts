@@ -4,6 +4,7 @@ import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Struct from "effect/Struct";
 
 import { AuthMcpClientAccess } from "./auth.ts";
+import { ThreadSessionStats } from "./sessionStats.ts";
 import {
   ContextTransferId,
   EnvironmentId,
@@ -572,6 +573,9 @@ export const OrchestratorMcpThreadReadInput = Schema.Struct({
   maxCharsPerItem: Schema.optional(clampedPositiveInt(20_000)).annotate({
     description: "Max 20000.",
   }),
+  includeStats: Schema.optional(Schema.Boolean).annotate({
+    description: "Add token, time and tool-call totals with subagents. Only when asked.",
+  }),
 });
 export type OrchestratorMcpThreadReadInput = typeof OrchestratorMcpThreadReadInput.Type;
 
@@ -677,6 +681,7 @@ export const OrchestratorMcpThreadReadResult = Schema.Struct({
   earlierPosition: Schema.optional(Schema.NullOr(NonNegativeInt)),
   /** How to read the rest of cut-off items; present only when an item has `textTruncated`. */
   note: Schema.optional(Schema.String),
+  stats: Schema.optional(ThreadSessionStats),
 });
 export type OrchestratorMcpThreadReadResult = typeof OrchestratorMcpThreadReadResult.Type;
 

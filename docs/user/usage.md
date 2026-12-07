@@ -40,6 +40,36 @@ t3 usage cost --since 2026-09-01 --until 2026-09-26
 
 `tokens` and `cost` report daily totals by model. Each date defaults to today in UTC. Both dates are inclusive. Token totals count reasoning tokens once. Costs estimate what the same usage would cost at API rates. In `cost`, check `cacheSavingsStatus` before using `cacheSavingsUsd`. Check `unpricedRecords` for records with no known price and `accessRequests` for providers awaiting usage access in the app.
 
+## Session stats
+
+Session stats show how much work a thread took: tokens by type, time, and tool calls. A thread's
+stats include its subagents and the tasks it delegated to other threads on the same environment.
+On web and desktop, turn on **Session stats** in **Settings → Appearance → Thread details**. On
+mobile, open **More → Session stats** in the thread header.
+
+**Wall time** is how long the thread kept you waiting: its turns plus the time it waited on
+subagents and delegated tasks, including background ones that run between its turns. Time when
+several of them ran at once counts once. **Agent time** adds up the time of every agent, so with
+subagents working in parallel it can exceed wall time. Neither counts time a thread spent waiting
+on your answer or approval, unless a subagent kept working meanwhile. Only finished turns count;
+while a turn runs, the stats show only how long it has been running.
+
+Below the usage charts, **Usage** totals the same figures by project for turns that ended in the
+selected window, for each environment and combined. A project's wall time counts threads that ran
+at the same time once; the combined figure adds up the environments. Environments that are
+offline or whose server is too old to report session stats are left out, and the section says how
+many.
+
+Some numbers can be incomplete:
+
+- **Not reported by** names a provider whose turns reported no token counts.
+- **Partial** means only some turns reported token counts, for example because a turn was
+  interrupted.
+- Tasks delegated to another environment add only the wait on them to wall time here; their tokens
+  and agent time are counted on that environment.
+- Output tokens include reasoning tokens. Subagents and compaction that a provider reports only as
+  input and output totals are listed apart from the main token bar.
+
 ## Custom model prices and filtering
 
 - **Custom prices & model mapping**: Open the environment dropdown on **Usage → Model prices** (or click **Set price** on an unpriced model) to set USD per million input/output/cache tokens, or set **Map to** to merge a preview/alias model ID into a target model's totals.

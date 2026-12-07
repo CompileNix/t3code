@@ -414,7 +414,7 @@ const layerOrchestratorMcp = (
   overrides: McpServiceOverrides = {},
 ): Layer.Layer<OrchestratorMcpService.OrchestratorMcpService, never, McpSupportBase> => {
   let layer: Layer.Layer<OrchestratorMcpService.OrchestratorMcpService, never, McpSupportBase> =
-    OrchestratorMcpService.layer;
+    OrchestratorMcpService.layer.pipe(Layer.orDie);
   if (overrides.settings !== undefined) {
     layer = layer.pipe(
       Layer.provide(ServerSettings.layerTest(overrides.settings).pipe(Layer.orDie)),

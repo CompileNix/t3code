@@ -10,7 +10,7 @@ import {
   threadTitleDeadline,
 } from "@t3tools/client-runtime/state/thread-list";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import * as Dialog from "../../components/ui/Dialog";
@@ -24,6 +24,7 @@ import {
 import { useNowAfter } from "../../lib/clock";
 import { useThreadListActions } from "../home/useThreadListActions";
 import { CustomSnoozeSheet } from "./CustomSnoozeSheet";
+import { ThreadSessionStatsSheet } from "./ThreadSessionStatsSheet";
 import { useThreadListNow } from "./use-thread-list-now";
 import { useAtomCommand } from "../../state/use-atom-command";
 
@@ -54,9 +55,11 @@ export function ThreadHeader(props: {
   readonly cwd: string | null;
   readonly inspectorMode: ThreadInspectorMode | null;
   readonly onOpenFilesInspector: () => void;
+  readonly sessionStatsThreadId?: ThreadId;
 }) {
   const gt = useGT();
   const m = useMessages();
+  const [sessionStatsOpen, setSessionStatsOpen] = useState(false);
   const goBack = useWorkspaceBackNavigation();
   const { toggleAuxiliaryPane } = useAdaptiveWorkspaceLayout();
   const { panes } = useWorkspacePaneState();
@@ -162,7 +165,26 @@ export function ThreadHeader(props: {
     gitMenu && props.activityMenu
       ? { ...gitMenu, items: [...props.activityMenu.items, ...gitMenu.items] }
       : (gitMenu ?? props.activityMenu);
-  const menus = [threadMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu != null);
+  const moreMenu: AppBarMenu | null =
+    props.sessionStatsThreadId === undefined
+      ? null
+      : {
+          title: gt({ context: "menu of more thread actions" })`More`,
+          icon: "ellipsis.circle",
+          separateBackground: false,
+          items: [
+            {
+              id: "session-stats",
+              title: gt`Session stats`,
+              icon: "chart.bar.xaxis",
+              subtitle: gt`Tokens, time and tool calls`,
+              onPress: () => setSessionStatsOpen(true),
+            },
+          ],
+        };
+  const menus = [threadMenu, terminalMenu, moreMenu].filter(
+    (menu): menu is AppBarMenu => menu != null,
+  );
 
   const bar = (
     <AppBar
@@ -185,16 +207,25 @@ export function ThreadHeader(props: {
       hideBottomBorder
     />
   );
-  if (!thread || !customFor || customFor !== snoozeKey) return bar;
+  const snoozeSheet = thread && customFor && customFor === snoozeKey;
   return (
     <>
       {bar}
-      <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: 1 }}>
-        <CustomSnoozeSheet
-          onClose={() => setCustomFor(null)}
-          onSnooze={(until) => void triage.snoozeThread(thread, until)}
+      {snoozeSheet ? (
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: 1 }}>
+          <CustomSnoozeSheet
+            onClose={() => setCustomFor(null)}
+            onSnooze={(until) => void triage.snoozeThread(thread, until)}
+          />
+        </View>
+      ) : null}
+      {sessionStatsOpen && props.sessionStatsThreadId !== undefined ? (
+        <ThreadSessionStatsSheet
+          environmentId={environmentId}
+          threadId={props.sessionStatsThreadId}
+          onClose={() => setSessionStatsOpen(false)}
         />
-      </View>
+      ) : null}
     </>
   );
 }

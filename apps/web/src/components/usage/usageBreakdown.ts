@@ -1,4 +1,6 @@
+import type { SessionStatsTokens, SessionStatsTotals } from "@t3tools/contracts/sessionStats";
 import type { UsageTokenTotals } from "@t3tools/contracts/usage";
+import { sessionStatsTimeRows } from "@t3tools/client-runtime/session-stats";
 import {
   isModelCostUnknown,
   splitOutputTokens,
@@ -102,6 +104,25 @@ export function tokenTypeSegments(tokens: UsageTokenTotals): readonly ShareSegme
       color: TYPE_COLORS.output,
     },
   ];
+}
+
+export function sessionStatsTokenSegments(tokens: SessionStatsTokens): readonly ShareSegment[] {
+  return tokenTypeSegments({
+    uncachedInputTokens: tokens.uncachedInputTokens,
+    cachedInputTokens: tokens.cacheReadTokens,
+    cacheCreationTokens: tokens.cacheWriteTokens,
+    outputTokens: tokens.outputTokens,
+    reasoningTokens: tokens.reasoningTokens,
+  });
+}
+
+const TIME_COLORS = [ink(44), ink(100), ink(72), ink(30)];
+
+export function sessionStatsTimeSegments(totals: SessionStatsTotals): readonly ShareSegment[] {
+  return sessionStatsTimeRows(totals).map((row, index) => ({
+    ...row,
+    color: TIME_COLORS[index] ?? ink(30),
+  }));
 }
 
 export function speedCostSegments(cost: SpeedCost): readonly ShareSegment[] {

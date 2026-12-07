@@ -21,6 +21,7 @@ import { ThreadAutomationsPanel } from "./ThreadAutomationsPanel";
 import { ThreadRelationshipsPanel } from "./ThreadRelationshipsControl";
 import { ThreadRepositorySections } from "./ThreadRepositorySections";
 import { ThreadServersPanel } from "./ThreadServersPanel";
+import { ThreadSessionStats } from "./ThreadSessionStats";
 import {
   ThreadDetailsContext,
   ThreadDetailsUsage,
@@ -362,6 +363,10 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
           <>
             <div className="group/details-items">
               <ThreadDetailsBlocks order={order} blocks={blocks} />
+
+              {!props.draftId && props.isServerThread && visible.sessionStats ? (
+                <ThreadSessionStats environmentId={props.environmentId} threadId={props.threadId} />
+              ) : null}
 
               {/* Shown only when no section above has content, so an emptied card can be refilled.
                   `:not(:empty)` instead of `>*` makes WebKit restyle the page for each added icon. */}

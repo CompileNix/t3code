@@ -197,6 +197,7 @@ import { WITHHELD, withoutWebhookUrlToken } from "../scheduledTasks/webhookUrlTo
 import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as PeerForwarding from "../peer/PeerForwarding.ts";
 import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
+import * as SessionStats from "../sessionStats/SessionStatsService.ts";
 
 const DEFAULT_SECRET_REQUEST_TIMEOUT_MS = 10 * 60 * 1_000;
 const MAX_SECRET_REQUEST_TIMEOUT_MS = 60 * 60 * 1_000;
@@ -1786,6 +1787,7 @@ const make = Effect.gen(function* () {
   const gitDriver = yield* GitVcsDriver.GitVcsDriver;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const remoteDelegation = yield* RemoteDelegation.RemoteDelegation;
+  const sessionStats = yield* SessionStats.SessionStatsService;
 
   const requireProject = (projectId: ProjectId) =>
     projects.getById(projectId).pipe(
@@ -4548,6 +4550,13 @@ const make = Effect.gen(function* () {
         hasMore: timeline.hasMore || (!newestFirst && items.length < timeline.items.length),
         ...(earlierPosition === null ? {} : { earlierPosition }),
         ...(items.some((item) => item.textTruncated) ? { note: THREAD_READ_TRUNCATED_NOTE } : {}),
+        ...(input.includeStats === true
+          ? {
+              stats: yield* sessionStats
+                .getThreadSessionStats({ threadId: input.threadId })
+                .pipe(Effect.mapError(threadManagementFailure)),
+            }
+          : {}),
       });
     }),
     sendToThread: Effect.fn("OrchestratorMcpService.sendToThread")(function* (scope, input) {
@@ -4868,7 +4877,7 @@ const make = Effect.gen(function* () {
 
 export const layer: Layer.Layer<
   OrchestratorMcpService,
-  never,
+  Layer.Error<typeof SessionStats.layer>,
   | ServerConfig.ServerConfig
   | SecureRandom.SecureRandom
   | Digest.Digest
@@ -4882,4 +4891,5 @@ export const layer: Layer.Layer<
   | SecretRequests.SecretRequests
   | ServerSettings.ServerSettingsService
   | RemoteDelegation.RemoteDelegation
-> = Layer.effect(OrchestratorMcpService, make);
+  | Layer.Services<typeof SessionStats.layer>
+> = Layer.effect(OrchestratorMcpService, make).pipe(Layer.provide(SessionStats.layer));
