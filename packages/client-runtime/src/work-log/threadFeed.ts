@@ -1635,7 +1635,6 @@ function groupFeedEntriesByRun(
   const wakeTargetByRunId = new Map<RunId, RunId>();
   const wakeEntryIds = new Set<string>();
   const wakes = createSubagentWakeMatcher();
-  let previousKey: RunId | null = null;
   for (const [index, entry] of feed.entries()) {
     if (entry.type === "message" && entry.message.role === "user") {
       const steerGroup =
@@ -1652,20 +1651,23 @@ function groupFeedEntriesByRun(
       pendingUserBoundary = entry.message.createdAt;
       runlessKey = entry.message.runId == null ? RunId.make(`runless:${entry.id}`) : null;
       responseKey = entry.message.runId ?? runlessKey;
-      if (!isSteerMessage(entry.message)) previousKey = responseKey;
+      if (!isSteerMessage(entry.message)) {
+        // A user prompt cuts the chain; unrelated notices between dispatch and
+        // wake do not.
+        wakes.cutAtUserPrompt();
+      }
       continue;
     }
     const ownRunId = feedEntryFoldRunId(entry, runlessKey);
     if (!ownRunId) continue;
-    if (
-      previousKey !== null &&
-      previousKey !== ownRunId &&
-      !separateWakeRunIds.has(ownRunId) &&
-      entry.type === "activity-group" &&
-      wakes.matches(entry.activities[0]?.projectedItem.item, previousKey)
-    ) {
-      wakeTargetByRunId.set(ownRunId, previousKey);
-      wakeEntryIds.add(entry.id);
+    // A settled wake folds under the run recorded as dispatching its child;
+    // a wake with no recorded dispatch keeps its own response.
+    if (entry.type === "activity-group" && !separateWakeRunIds.has(ownRunId)) {
+      const dispatchTarget = wakes.dispatchRun(entry.activities[0]?.projectedItem.item);
+      if (dispatchTarget !== null && dispatchTarget !== ownRunId) {
+        wakeTargetByRunId.set(ownRunId, dispatchTarget);
+        wakeEntryIds.add(entry.id);
+      }
     }
     // Resumed subagents keep their original turn position and fold, leaving later run folds under their own prompts.
     const resolvedRunId =
@@ -1677,9 +1679,10 @@ function groupFeedEntriesByRun(
       entry.type === "activity-group" &&
       entry.activities[0]?.projectedItem.item.type === "subagent"
     ) {
-      for (const activity of entry.activities) wakes.record(activity.projectedItem.item, runId);
+      // Dispatches record under the dispatching run, never the fold target,
+      // so the next wake in a chain matches this run.
+      for (const activity of entry.activities) wakes.record(activity.projectedItem.item, ownRunId);
     }
-    previousKey = runId;
     let group = groupsByRunId.get(runId);
     if (!group) {
       // A prompt starts only its own run. After a gap in the history the run's prompt can

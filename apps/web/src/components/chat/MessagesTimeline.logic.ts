@@ -1259,18 +1259,22 @@ function groupTimelineEntriesByTurn(
   const wakeTargetByRunId = new Map<RunId, RunId>();
   const completedWakeIds = new Set<string>();
   const wakes = createSubagentWakeMatcher();
-  let previousKey: RunId | null = null;
   for (const [index, entry] of timelineEntries.entries()) {
     const wake =
       entry.kind === "work" && entry.entry.itemType === "notification" ? entry.entry : null;
+    // A settled wake folds under the run recorded as dispatching its child;
+    // a wake with no recorded dispatch falls through to its own response.
+    const dispatchTarget =
+      wake?.runId != null && !separateWakeRunIds.has(wake.runId)
+        ? wakes.dispatchRun(wake.projectedItem?.item)
+        : null;
     if (
-      previousKey !== null &&
-      wake?.runId != null &&
-      wake.runId !== previousKey &&
-      !separateWakeRunIds.has(wake.runId) &&
-      wakes.matches(wake.projectedItem?.item, previousKey)
+      wake != null &&
+      wake.runId != null &&
+      dispatchTarget !== null &&
+      dispatchTarget !== wake.runId
     ) {
-      wakeTargetByRunId.set(wake.runId, previousKey);
+      wakeTargetByRunId.set(wake.runId, dispatchTarget);
       // The launching turn already shows the result for every matched task.
       const item = wake.projectedItem?.item;
       if (
@@ -1288,7 +1292,9 @@ function groupTimelineEntriesByTurn(
       const boundaryRunId = responseBoundaryRunId(entry);
       runlessKey = boundaryRunId == null ? RunId.make(`runless:${entry.id}`) : null;
       responseKey = boundaryRunId ?? runlessKey;
-      previousKey = responseKey;
+      // A user prompt cuts the chain; unrelated notices between dispatch and
+      // wake do not.
+      if (entry.kind === "message") wakes.cutAtUserPrompt();
       continue;
     }
     if (entry.kind === "message" && timelineEntryIsSteer(entry)) {
@@ -1315,8 +1321,9 @@ function groupTimelineEntriesByTurn(
         ? responseKey
         : ownRunId;
     const runId = wakeTargetByRunId.get(resolvedRunId) ?? resolvedRunId;
-    if (entry.kind === "event") wakes.record(entry.projectedItem.item, runId);
-    previousKey = runId;
+    // Dispatches record under the dispatching run, never the fold target, so
+    // the next wake in a chain matches this run.
+    if (entry.kind === "event") wakes.record(entry.projectedItem.item, ownRunId);
     let group = groupsByRunId.get(runId);
     if (!group) {
       group = {

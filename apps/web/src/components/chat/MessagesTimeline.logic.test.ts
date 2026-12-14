@@ -3192,6 +3192,120 @@ it.each([false, true])(
       ]).map((row) => row.id);
       expect(separated).toContain("unrelated");
       expect(separated).toContain("summary");
+      // The user prompt cuts the chain: the post-prompt wake keeps its own
+      // fold instead of folding under the pre-prompt dispatch.
+      expect(separated).toContain("wake-b");
+      expect(separated.filter((id) => id.startsWith("turn-fold:"))).toEqual([
+        "turn-fold:initial",
+        "turn-fold:wake-b",
+      ]);
+    }
+  },
+);
+
+it.each([false, true])(
+  "folds a chained subagent wake under the run that dispatched it, working=%s",
+  (isWorking) => {
+    const time = (second: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, second)).toISOString();
+    const work = (id: string, run: string, second: number, childThread?: string) => ({
+      kind: "work" as const,
+      id,
+      createdAt: time(second),
+      entry: {
+        id,
+        runId: RunId.make(run),
+        createdAt: time(second),
+        label: id,
+        tone: "info" as const,
+        ...(childThread
+          ? {
+              itemType: "notification" as const,
+              projectedItem: {
+                item: {
+                  type: "notification",
+                  source: { kind: "subagent", childThreadId: childThread },
+                  outcome: "completed",
+                },
+              } as never,
+            }
+          : {}),
+      },
+    });
+    const answer = (id: string, run: string, second: number) => ({
+      kind: "message" as const,
+      id,
+      createdAt: time(second),
+      message: {
+        id: MessageId.make(id),
+        role: "assistant" as const,
+        text: id,
+        runId: RunId.make(run),
+        createdAt: time(second),
+        updatedAt: time(second),
+        streaming: false,
+      },
+    });
+    const dispatch = (id: string, run: string, second: number, childThread: string) => ({
+      kind: "event" as const,
+      id: `dispatch-${id}`,
+      createdAt: time(second),
+      projectedItem: {
+        item: {
+          type: "subagent",
+          runId: RunId.make(run),
+          subagentId: id,
+          childThreadId: childThread,
+          status: "completed",
+        },
+      } as never,
+    });
+    const rows = deriveMessagesTimelineRows({
+      timelineEntries: [
+        work("launch-tools", "initial", 1),
+        dispatch("child-a", "initial", 2, "thread-a"),
+        answer("launched", "initial", 5),
+        work("wake-a", "wake-a", 20, "thread-a"),
+        work("read-a", "wake-a", 22),
+        dispatch("child-b", "wake-a", 23, "thread-b"),
+        answer("ack-a", "wake-a", 25),
+        work("wake-b", "wake-b", 40, "thread-b"),
+        work("read-b", "wake-b", 41),
+        ...(!isWorking ? [answer("summary", "wake-b", 45)] : []),
+      ],
+      latestRun: {
+        runId: RunId.make("wake-b"),
+        status: isWorking ? "running" : "completed",
+        startedAt: time(40),
+        completedAt: isWorking ? null : time(45),
+      },
+      isWorking,
+      activeTurnStartedAt: time(40),
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    });
+    const ids = rows.map((row) => row.id);
+    const folds = ids.filter((id) => id.startsWith("turn-fold:"));
+    if (isWorking) {
+      // The wake still answering keeps its own unfolded response; the settled
+      // phase keeps its fold.
+      expect(folds).toEqual(["turn-fold:initial"]);
+      expect(ids).toContain("wake-b");
+    } else {
+      // wake-b folds under the run that dispatched its child (wake-a), not
+      // under the first run: one fold per phase. The terminal report of each
+      // folded group stays visible beside its anchor.
+      expect(folds).toEqual(["turn-fold:initial", "turn-fold:wake-a"]);
+      expect(rows.find((row) => row.id === "turn-fold:initial")).toMatchObject({
+        label: "Worked for 9s",
+      });
+      expect(rows.find((row) => row.id === "turn-fold:wake-a")).toMatchObject({
+        label: "Worked for 5s",
+      });
+      for (const hidden of ["launch-tools", "launched", "wake-a", "read-a", "wake-b", "read-b"]) {
+        expect(ids).not.toContain(hidden);
+      }
+      expect(ids).toContain("ack-a");
+      expect(ids).toContain("summary");
     }
   },
 );

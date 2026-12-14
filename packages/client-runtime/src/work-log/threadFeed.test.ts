@@ -497,6 +497,115 @@ it("folds settled subagent wakes into the response that launched them", () => {
   const rows = deriveThreadFeedPresentation(separated, latestRun("completed"), new Set());
   expect(rows.some((row) => row.id.includes("unrelated"))).toBe(true);
   expect(rows.some((row) => row.id.includes("final"))).toBe(true);
+  // The user prompt cuts the chain: the post-prompt wake keeps its own
+  // response (its notification row stays visible) instead of folding under
+  // the pre-prompt dispatch.
+  expect(rows.some((row) => row.id.includes("wake-b"))).toBe(true);
+});
+
+it("folds a chained subagent wake under the run that dispatched it", () => {
+  const at = (second: number) => `2026-06-20T00:00:${String(second).padStart(2, "0")}.000Z`;
+  const inRun = (run: string, item: OrchestrationV2TurnItem) => ({
+    ...item,
+    runId: RunId.make(run),
+  });
+  const reply = (id: string, run: string, second: number, ordinal: number) =>
+    inRun(run, {
+      ...assistantMessage(at(second)),
+      ...base(id, at(second), ordinal),
+      messageId: MessageId.make(id),
+    });
+  const dispatch = (id: string, run: string, second: number, ordinal: number, thread: string) =>
+    inRun(run, {
+      ...base(`dispatch-${id}`, at(second), ordinal),
+      type: "subagent",
+      subagentId: NodeId.make(id),
+      origin: "app_owned",
+      driver: ProviderDriverKind.make("codex"),
+      providerInstanceId: ProviderInstanceId.make("codex"),
+      childThreadId: ThreadId.make(thread),
+      prompt: id,
+      result: null,
+    });
+  const wake = (id: string, run: string, second: number, ordinal: number, thread: string) =>
+    inRun(run, {
+      ...base(id, at(second), ordinal),
+      type: "notification",
+      source: { kind: "subagent", childThreadId: ThreadId.make(thread) },
+      outcome: "completed",
+      summary: "Subagent finished",
+    });
+  // The chain's real wire shape: each wake carries the subagent source with
+  // its child thread, and each wake run dispatches the next child.
+  const feedFor = (intervening: OrchestrationV2TurnItem[] = []) =>
+    buildThreadFeed(
+      [
+        userMessage(at(1)),
+        dispatch("child-a", "run-1", 2, 1, "thread-a"),
+        reply("launched", "run-1", 3, 2),
+        wake("wake-a", "wake-a", 10, 3, "thread-a"),
+        dispatch("child-b", "wake-a", 11, 4, "thread-b"),
+        reply("ack-a", "wake-a", 12, 5),
+        ...intervening,
+        wake("wake-b", "wake-b", 20, 6, "thread-b"),
+        reply("final", "wake-b", 21, 7),
+      ].map((item, index) => projected(item, index)),
+    );
+  const latestRun = (status: "running" | "completed") => ({
+    runId: RunId.make("wake-b"),
+    status,
+    startedAt: at(20),
+    completedAt: status === "completed" ? at(21) : null,
+  });
+  const rowIds = (status: "running" | "completed") =>
+    deriveThreadFeedPresentation(
+      feedFor(),
+      latestRun(status),
+      new Set(),
+      new Set(),
+      status === "running" ? at(20) : null,
+    ).map((entry) => entry.id);
+
+  const settled = rowIds("completed");
+  // wake-b folds under the run that dispatched its child (wake-a), not under
+  // the first run: one fold per phase. The terminal report of each folded
+  // group stays visible beside its anchor.
+  expect(settled).toEqual(["message-user", "run-fold:run-1", "ack-a", "run-fold:wake-a", "final"]);
+  const presented = deriveThreadFeedPresentation(feedFor(), latestRun("completed"), new Set());
+  expect(presented.find((entry) => entry.id === "run-fold:run-1")).toMatchObject({
+    label: "Worked for 4s",
+  });
+  expect(presented.find((entry) => entry.id === "run-fold:wake-a")).toMatchObject({
+    label: "Worked for 1s",
+  });
+
+  // The wake still answering keeps its own unfolded response.
+  const running = rowIds("running");
+  expect(running.some((id) => id.includes("wake-b"))).toBe(true);
+  expect(running.some((id) => id.includes("launched"))).toBe(false);
+
+  // A user prompt between phases cuts the chain: the post-prompt wake keeps
+  // its own response instead of folding under the pre-prompt dispatch.
+  const separated = deriveThreadFeedPresentation(
+    feedFor([
+      inRun("other", {
+        ...userMessage(at(14)),
+        ...base("question", at(14), 8),
+        messageId: MessageId.make("question"),
+      }),
+      reply("unrelated", "other", 15, 9),
+    ]),
+    latestRun("completed"),
+    new Set(),
+  );
+  expect(separated.some((row) => row.id.includes("unrelated"))).toBe(true);
+  expect(separated.some((row) => row.id.includes("final"))).toBe(true);
+  expect(separated.some((row) => row.id.includes("wake-b"))).toBe(true);
+  // The earlier wake still folds under its dispatcher; the post-prompt wake
+  // keeps its own response, so no second fold appears.
+  expect(separated.map((row) => row.id).filter((id) => id.startsWith("run-fold:"))).toEqual([
+    "run-fold:run-1",
+  ]);
 });
 
 it("keeps a long answer visible when a delegated task wakes the run after it", () => {

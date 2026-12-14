@@ -130,22 +130,40 @@ export function createSubagentWakeMatcher() {
       tasks.set(item.subagentId, runId);
       if (item.childThreadId != null) threads.set(item.childThreadId, runId);
     },
-    matches(item: OrchestrationV2TurnItem | undefined, runId: RunId) {
+    /** The run recorded as dispatching the wake's child, or null when none is recorded. */
+    dispatchRun(item: OrchestrationV2TurnItem | undefined): RunId | null {
       if (
         item?.type !== "notification" ||
         item.outcome === "updated" ||
         item.outcome === "unknown"
       ) {
-        return false;
+        return null;
       }
       const { source } = item;
       if (source.kind === "delegated_task") {
-        return source.taskIds.length > 0 && source.taskIds.every((id) => tasks.get(id) === runId);
+        if (source.taskIds.length === 0) return null;
+        let dispatched: RunId | undefined;
+        for (const taskId of source.taskIds) {
+          const recorded = tasks.get(taskId);
+          if (recorded === undefined || (dispatched !== undefined && dispatched !== recorded)) {
+            return null;
+          }
+          dispatched = recorded;
+        }
+        return dispatched ?? null;
       }
-      return (
-        source.kind === "subagent" &&
-        (item.sourceRunId ?? (source.childThreadId && threads.get(source.childThreadId))) === runId
-      );
+      if (source.kind === "subagent") {
+        return (
+          item.sourceRunId ??
+          (source.childThreadId != null ? (threads.get(source.childThreadId) ?? null) : null)
+        );
+      }
+      return null;
+    },
+    /** A user prompt cuts the chain: later wakes no longer join pre-prompt dispatches. */
+    cutAtUserPrompt() {
+      tasks.clear();
+      threads.clear();
     },
   };
 }
