@@ -1,4 +1,5 @@
-import { type EnvironmentId, IsoDateTime, type ScheduledTaskMissedRuns } from "@t3tools/contracts";
+import { type EnvironmentId, IsoDateTime } from "@t3tools/contracts/baseSchemas";
+import type { ScheduledTaskMissedRuns } from "@t3tools/contracts/scheduledTask";
 import * as Schema from "effect/Schema";
 
 export const MissedRunDismissals = Schema.Record(Schema.String, IsoDateTime);

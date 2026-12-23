@@ -276,7 +276,9 @@ it.live("reports durable run acceptance even when reading the launch reply fails
         .launch(input, (threadId) => Ref.update(accepted, (ids) => [...ids, threadId]))
         .pipe(Effect.flip);
       assert.deepEqual(yield* Ref.get(accepted), [input.threadId]);
-      const projection = yield* threads.getThreadProjection(ThreadId.make("thread:reply-projection"));
+      const projection = yield* threads.getThreadProjection(
+        ThreadId.make("thread:reply-projection"),
+      );
       assert.equal(projection.runs.length, 1);
       assert.equal(projection.messages[0]?.id, input.initialMessage?.messageId);
     }).pipe(Effect.provide(fixture.layer));

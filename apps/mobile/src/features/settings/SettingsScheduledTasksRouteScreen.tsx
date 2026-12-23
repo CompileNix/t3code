@@ -8,12 +8,12 @@ import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import {
   type EnvironmentId,
   type ProjectId,
+  type ScheduledTaskId,
   trimAsciiWhitespace,
 } from "@t3tools/contracts/baseSchemas";
 import { clampManagedRuntimeMode } from "@t3tools/contracts/managedPolicy";
 import {
   type ScheduledTask,
-  type ScheduledTaskId,
   type ScheduledTaskThreadMode,
   type ScheduledTaskUpsertInput,
   MAX_WEBHOOK_DELIVERY_AGE_MINUTES,
