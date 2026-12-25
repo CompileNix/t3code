@@ -441,7 +441,8 @@ export function WorkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
             label={label}
             expanded={agents.expanded}
             agents={agents}
-            onToggle={() => onToggleWorkGroup(agents.groupId, row.id, agents.expanded)}
+            // Subagent groups start open, so their id in the expanded set marks them closed.
+            onToggle={() => onToggleWorkGroup(agents.groupId, row.id, !agents.expanded)}
           />
         ) : (
           <span
